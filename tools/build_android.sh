@@ -39,7 +39,7 @@ fi
 
 case "$mode" in
   dev)
-    run_unity build-dev -nographics -executeMethod HR.Editor.CI.CIBuildAndroidDev
+    run_unity build-dev -nographics -buildTarget Android -executeMethod HR.Editor.CI.CIBuildAndroidDev
     status=$?
     assert_log_clean "$LOG_DIR/build-dev.log" || status=1
     artifact="$BUILD_DIR/hypnoticrings-dev.apk"
@@ -53,7 +53,7 @@ case "$mode" in
   apk)
     require_signing || exit 1
 
-    run_unity build-apk -nographics -executeMethod HR.Editor.ReleaseTool.CIBuildApk
+    run_unity build-apk -nographics -buildTarget Android -executeMethod HR.Editor.ReleaseTool.CIBuildApk
     status=$?
     assert_log_clean "$LOG_DIR/build-apk.log" || status=1
 
@@ -69,7 +69,7 @@ case "$mode" in
   release)
     require_signing || exit 1
 
-    run_unity build-release -nographics -executeMethod HR.Editor.ReleaseTool.CIBuild
+    run_unity build-release -nographics -buildTarget Android -executeMethod HR.Editor.ReleaseTool.CIBuild
     status=$?
     assert_log_clean "$LOG_DIR/build-release.log" || status=1
 

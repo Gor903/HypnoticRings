@@ -140,6 +140,10 @@ namespace HR.UI
                                                      UiBuilder.BodySize);
             Track(_overUnlockLabel);
 
+            _overRewardButton = Button(card.transform, "over.continue",
+                                       () => RewardPressed?.Invoke());
+            _overRewardButton.gameObject.SetActive(false);
+
             var exits = UiBuilder.CreateRow("Exits", card.transform, spacing: 16f);
             Button(exits.transform, "over.home", () => HomePressed?.Invoke());
             Button(exits.transform, "over.themes", () => ThemesPressed?.Invoke());
@@ -323,6 +327,9 @@ namespace HR.UI
             RefreshLanguageChip();
 
             UiBuilder.CreateSpacer(column.transform, GroupGap);
+
+            _privacyLink = Link(column.transform, "set.privacy", () => PrivacyPressed?.Invoke());
+            _privacyLink.gameObject.SetActive(false);
 
             var links = UiBuilder.CreateRow("Links", column.transform);
             Link(links.transform, "set.about", () => { ShowAbout(); AboutPressed?.Invoke(); });

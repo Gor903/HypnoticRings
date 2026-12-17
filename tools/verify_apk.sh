@@ -67,6 +67,8 @@ check_sdk "$minsdk" "$tgtsdk"
 echo
 echo "Permissions"
 check_permissions "$badging" "$(grep -oP "^uses-permission: name='\K[^']+" <<<"$badging")"
+check_admob_app_id "$("$AAPT" dump xmltree --file AndroidManifest.xml "$apk" 2>/dev/null \
+  | grep -A1 "ads.APPLICATION_ID" | grep -oP 'value[^=]*="\K[^"]+' | head -1)"
 
 echo
 echo "Packaging"
