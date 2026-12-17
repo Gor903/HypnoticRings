@@ -72,6 +72,7 @@ release() {
 
   "$PROJECT_ROOT/tools/build_android.sh" release || {
     grep -E "\[HypnoticRings\]|error CS|Exception" "$LOG_DIR/build-release.log" | tail -40
+    grep -B12 "Unable to sign" "$LOG_DIR/build-release.log" | grep -v -E "^\s*$|StackTrace|UnityEngine\.(Debug|Logger)" | head -30
     return 1
   }
   "$PROJECT_ROOT/tools/verify_artifact.sh" "$BUILD_DIR/hypnoticrings.aab"
