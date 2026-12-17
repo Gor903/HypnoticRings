@@ -61,9 +61,6 @@ namespace HR.Core
             return written;
         }
 
-        public static double OpeningFor(double widthDeg, double thickness, double radius)
-            => widthDeg / TunnelMath.DegPerRad * radius - thickness;
-
         public static double SolidSweep(ArcSpan[] spans, int count)
         {
             double total = 0.0;

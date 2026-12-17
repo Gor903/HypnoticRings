@@ -25,10 +25,6 @@ namespace HR.Editor
         [MenuItem("Hypnotic Rings/Packages/Restore the MCP bridge")]
         public static void AddMcp() => Run(new[] { McpSource }, null);
 
-        public static void CIRemoveMcp() => RemoveMcp();
-
-        public static void CIAddMcp() => AddMcp();
-
         static void Run(string[] add, string[] remove)
         {
             _request = Client.AddAndRemove(add, remove);

@@ -21,9 +21,6 @@ namespace HR.Core
         }
 
         public static GestureSettings Default => new GestureSettings(1.0, 540.0, 5.0, 0.6, false);
-
-        public GestureSettings WithInverted(bool inverted) =>
-            new GestureSettings(Sensitivity, MaxSpeedDeg, InertiaDecay, DeadZoneRadius, inverted);
     }
 
     public sealed class GestureTracker

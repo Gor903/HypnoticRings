@@ -62,7 +62,7 @@ ok "licence activated"
 trap 'licence -returnlicense >/dev/null 2>&1 && say "licence returned"' EXIT
 
 release() {
-  run_unity remove-mcp -nographics -executeMethod HR.Editor.PackageTool.CIRemoveMcp
+  run_unity remove-mcp -nographics -executeMethod HR.Editor.PackageTool.RemoveMcp
   if grep -q '"com.coplaydev.unity-mcp"' "$PROJECT_ROOT/Packages/manifest.json"; then
     fail "the MCP bridge is still in the manifest; ReleaseTool would refuse"
     grep -E "\[HR\]|error CS|Exception" "$LOG_DIR/remove-mcp.log" | tail -20

@@ -13,18 +13,13 @@
 #   tools/verify_apk.sh [path-to-apk]
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/_verify.sh"
 
 apk="${1:-$BUILD_DIR/hypnoticrings.apk}"
-problems=0
-
-note()  { printf '  %-44s %s\n' "$1" "$2"; }
-good()  { printf '  \033[32mok\033[0m    %-38s %s\n' "$1" "$2"; }
-bad()   { printf '  \033[31mFAIL\033[0m  %-38s %s\n' "$1" "$2"; problems=$((problems+1)); }
 
 [ -f "$apk" ] || { fail "no apk at $apk"; exit 1; }
 
-SDK="$UNITY_ROOT/Data/PlaybackEngines/AndroidPlayer/SDK"
-BT=$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V | tail -1)
+BT=$(ls -d "$ANDROID_PLAYER"/SDK/build-tools/*/ 2>/dev/null | sort -V | tail -1)
 AAPT="$BT/aapt2"
 SIGNER="$BT/apksigner"
 
@@ -51,7 +46,7 @@ label=$(grep -oP "^application-label:'\K[^']+" <<<"$badging")
 # A throwaway id is a legitimate answer for an MVP build and a wrong one for anything else,
 # so it is reported rather than judged — the caller knows which stage it is in.
 case "$pkg" in
-  com.gor903.hypnoticrings) good "package" "$pkg" ;;
+  "$PACKAGE_ID")            good "package" "$pkg" ;;
   *.mvp|com.example.*)      note "package" "$pkg  (throwaway — MVP only, never upload)" ;;
   *)                        bad  "package" "$pkg" ;;
 esac
@@ -67,28 +62,11 @@ echo "SDK levels"
 minsdk=$(grep -oP "^minSdkVersion:'\K[^']+" <<<"$badging")
 [ -n "$minsdk" ] || minsdk=$(grep -oP "^sdkVersion:'\K[^']+" <<<"$badging")
 tgtsdk=$(grep -oP "^targetSdkVersion:'\K[^']+" <<<"$badging")
-[ "$minsdk" = "26" ] && good "minSdkVersion" "$minsdk" || bad "minSdkVersion" "$minsdk (want 26)"
-[ "$tgtsdk" = "36" ] && good "targetSdkVersion" "$tgtsdk" || bad "targetSdkVersion" "$tgtsdk (want 36)"
+check_sdk "$minsdk" "$tgtsdk"
 
 echo
 echo "Permissions"
-# Proved absent by counting, not by reading the list and believing it is complete.
-for forbidden in INTERNET ACCESS_NETWORK_STATE AD_ID; do
-  n=$(grep -c "permission.$forbidden" <<<"$badging")
-  [ "$n" -eq 0 ] && good "$forbidden absent" "0 occurrences" || bad "$forbidden present" "$n occurrence(s)"
-done
-n=$(grep -c "permission.VIBRATE" <<<"$badging")
-[ "$n" -ge 1 ] && good "VIBRATE present" "haptics need it (G-09)" || bad "VIBRATE missing" "spec 11.4 needs it"
-
-# A closed list: anything an update brings in that is not named here fails and gets looked at.
-unexpected=$(grep -oP "^uses-permission: name='\K[^']+" <<<"$badging" \
-  | grep -vxE "android.permission.VIBRATE|com\..*DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" || true)
-[ -z "$unexpected" ] && good "nothing rode along" "every permission is one we named" \
-  || bad "unnamed permissions" "$(tr '\n' ' ' <<<"$unexpected")"
-
-echo
-echo "  every uses-permission line in the apk:"
-grep -oP "^uses-permission: name='\K[^']+" <<<"$badging" | sed 's/^/    /' || echo "    (none)"
+check_permissions "$badging" "$(grep -oP "^uses-permission: name='\K[^']+" <<<"$badging")"
 
 echo
 echo "Packaging"
@@ -112,13 +90,10 @@ sig=$("$SIGNER" verify --print-certs -v "$apk" 2>&1)
 owner=$(grep -oP '^Signer #1 certificate DN: \K.*' <<<"$sig" | head -1)
 sha=$(grep -oP '^Signer #1 certificate SHA-256 digest: \K.*' <<<"$sig" | head -1)
 
-if grep -q "DOES NOT VERIFY" <<<"$sig" || [ -z "$owner" ]; then
-  bad "unsigned or broken" "apksigner refused it"
-elif grep -qi "Android Debug" <<<"$owner"; then
-  bad "debug key" "$owner"
+if grep -q "DOES NOT VERIFY" <<<"$sig"; then
+  bad "broken signature" "apksigner refused it"
 else
-  good "signed by" "$owner"
-  note "SHA-256" "$sha"
+  check_signer "$owner" "$sha"
 fi
 
 for scheme in v2 v3; do
@@ -131,20 +106,11 @@ echo
 echo "Native libraries"
 libs=$(grep -oP "^native-code: \K.*" <<<"$badging" | tr -d "'" )
 note "declared" "${libs:-none}"
-actual=$(unzip -l "$apk" | grep -oP 'lib/\K[^/]+' | sort -u)
-echo "$actual" | sed 's/^/    /'
-if [ "$(echo "$actual" | wc -l)" -eq 1 ] && [ "$actual" = "arm64-v8a" ]; then
-  good "arm64-v8a only" "no second native library riding along"
-else
-  bad "unexpected ABIs" "$(echo $actual)"
-fi
+check_abis "$(unzip -l "$apk" | grep -oP 'lib/\K[^/]+' | sort -u)"
 
 echo
 echo "Contents"
-total=$(unzip -l "$apk" | tail -1)
-note "entries" "$(echo "$total" | awk '{print $2}') files, $(echo "$total" | awk '{print $1}') bytes uncompressed"
-echo "  largest entries:"
-unzip -l "$apk" | sort -rn | head -6 | awk '{printf "    %10s  %s\n", $1, $4}'
+print_contents "$apk"
 
 echo
 if [ "$problems" -eq 0 ]; then ok "apk: clean"; exit 0; fi

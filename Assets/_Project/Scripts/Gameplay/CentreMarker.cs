@@ -38,8 +38,7 @@ namespace HR.Gameplay
         {
             if (_renderer == null) return;
 
-            var mixed = Color.Lerp(background, _red, _opacity);
-            mixed.a = 1f;
+            var mixed = MixedColour(background, _red, _opacity);
 
             _renderer.GetPropertyBlock(_block);
             _block.SetColor(BaseColour, mixed);

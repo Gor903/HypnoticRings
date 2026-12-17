@@ -143,7 +143,7 @@ namespace HR.Tests.EditMode
             {
                 double widthDeg = TunnelMath.HeldGapWidthDeg(opening, s.Thickness, s.TargetRadius,
                                                              s.TargetRadius, s.MinGapWidth);
-                double delivered = RingSegmentation.OpeningFor(widthDeg, s.Thickness, s.TargetRadius);
+                double delivered = GapSplit.OpeningFor(widthDeg, s.Thickness, s.TargetRadius);
                 Assert.AreEqual(opening, delivered, 1e-9,
                     $"opening {opening} came out as {delivered}");
             }
@@ -154,7 +154,7 @@ namespace HR.Tests.EditMode
         {
             const double T = 0.30;
             double naive = TunnelMath.GapWidthDeg(1.5, 3.0);
-            Assert.AreEqual(1.5 - T, RingSegmentation.OpeningFor(naive, T, 3.0), 1e-9);
+            Assert.AreEqual(1.5 - T, GapSplit.OpeningFor(naive, T, 3.0), 1e-9);
         }
 
         [Test]
@@ -163,7 +163,7 @@ namespace HR.Tests.EditMode
             var s = TunnelSettings.Default;
             double widthDeg = TunnelMath.HeldGapWidthDeg(s.MinGapWidth, s.Thickness, s.TargetRadius,
                                                          s.TargetRadius, s.MinGapWidth);
-            double delivered = RingSegmentation.OpeningFor(widthDeg, s.Thickness, s.TargetRadius);
+            double delivered = GapSplit.OpeningFor(widthDeg, s.Thickness, s.TargetRadius);
             Assert.Greater(delivered, s.BallRadius * 2.0, "the narrowest legal gap does not fit the ball");
         }
 
@@ -194,7 +194,7 @@ namespace HR.Tests.EditMode
 
             Assert.Greater(atCrush, held, "the opening pinched shut on its way in");
             Assert.AreEqual(s.MinGapWidth,
-                RingSegmentation.OpeningFor(atCrush, s.Thickness, s.CrushRadius), 1e-9,
+                GapSplit.OpeningFor(atCrush, s.Thickness, s.CrushRadius), 1e-9,
                 "the floor gives away more than the ball needs");
         }
 
@@ -206,7 +206,7 @@ namespace HR.Tests.EditMode
             double widthDeg = TunnelMath.HeldGapWidthDeg(narrow, s.Thickness, s.TargetRadius,
                                                          s.TargetRadius, s.MinGapWidth);
 
-            Assert.AreEqual(narrow, RingSegmentation.OpeningFor(widthDeg, s.Thickness, s.TargetRadius),
+            Assert.AreEqual(narrow, GapSplit.OpeningFor(widthDeg, s.Thickness, s.TargetRadius),
                             1e-9, "the floor widened a ring that was asked to be a wall");
         }
     }
