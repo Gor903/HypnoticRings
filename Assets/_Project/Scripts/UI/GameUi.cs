@@ -177,11 +177,14 @@ namespace HR.UI
 
         public void SetScore(int score)
         {
-            if (_scoreLabel != null) _scoreLabel.text = score.ToString();
-            if (_pauseScoreLabel != null) _pauseScoreLabel.text = score.ToString();
+            var text = score.ToString();
+            if (_scoreLabel != null) _scoreLabel.text = text;
+            if (_pauseScoreLabel != null) _pauseScoreLabel.text = text;
         }
 
         public Text CountdownLabel => _countdownLabel;
+
+        int _shownDigit;
 
         public void SetCountdown(int digit)
         {
@@ -189,7 +192,8 @@ namespace HR.UI
 
             bool showing = digit > 0;
             _countdownLabel.gameObject.SetActive(showing);
-            if (showing) _countdownLabel.text = digit.ToString();
+            if (showing && digit != _shownDigit) _countdownLabel.text = digit.ToString();
+            _shownDigit = showing ? digit : 0;
             if (!showing) SetCountdownScale(1f);
         }
 
@@ -205,25 +209,10 @@ namespace HR.UI
             _palette = palette;
 
             if (_shimmer != null) _shimmer.Rest();
-            var ink = new Color(palette.Ui.R / 255f, palette.Ui.G / 255f, palette.Ui.B / 255f, 1f);
-            var paper = new Color(palette.Background.R / 255f, palette.Background.G / 255f,
-                                  palette.Background.B / 255f, 1f);
-
-            foreach (var scrim in _scrims)
-            {
-                if (scrim == null) continue;
-                var tinted = paper;
-                tinted.a = scrim.color.a;
-                scrim.color = tinted;
-            }
-
-            foreach (var graphic in _tinted)
-            {
-                if (graphic == null) continue;
-                var faded = ink;
-                faded.a = graphic.color.a;
-                graphic.color = faded;
-            }
+            var ink = ThemeApplier.ToColor(palette.Ui);
+            var paper = ThemeApplier.ToColor(palette.Background);
+            PaintKeepingAlpha(_scrims, paper);
+            PaintKeepingAlpha(_tinted, ink);
 
             Paint(_surfaces, ThemeApplier.ToColor(palette.Surface));
             Paint(_accents, ThemeApplier.ToColor(palette.Accent));
@@ -300,6 +289,17 @@ namespace HR.UI
             {
                 if (graphic == null) continue;
                 graphic.color = colour;
+            }
+        }
+
+        static void PaintKeepingAlpha<T>(List<T> graphics, Color colour) where T : Graphic
+        {
+            foreach (var graphic in graphics)
+            {
+                if (graphic == null) continue;
+                var tinted = colour;
+                tinted.a = graphic.color.a;
+                graphic.color = tinted;
             }
         }
 
@@ -535,12 +535,17 @@ namespace HR.UI
             }
         }
 
+        void Localise(Text label, string key) =>
+            _stringRefreshers.Add(() => label.text = Strings.Get(key));
+
+        Action Clicking(Action onClick) => () => { Clicked?.Invoke(); onClick?.Invoke(); };
+
         Text Label(Transform parent, string key, int size, FontRole role = FontRole.Text,
                    bool wrap = false)
         {
             var label = UiBuilder.CreateLabel(key, parent, Strings.Get(key), size, role: role,
                                               wrap: wrap);
-            _stringRefreshers.Add(() => label.text = Strings.Get(key));
+            Localise(label, key);
             return label;
         }
 
@@ -548,9 +553,9 @@ namespace HR.UI
                       float height = UiBuilder.TouchTarget, bool primary = false)
         {
             var button = UiBuilder.CreateButton(key, parent, Strings.Get(key),
-                () => { Clicked?.Invoke(); onClick?.Invoke(); }, height);
+                Clicking(onClick), height);
             var label = button.GetComponentInChildren<Text>();
-            _stringRefreshers.Add(() => label.text = Strings.Get(key));
+            Localise(label, key);
 
             TrackShadow(button.targetGraphic as Image, Mathf.Max(height, UiBuilder.TouchTarget));
 
@@ -580,7 +585,7 @@ namespace HR.UI
             UiBuilder.Stretch(labelRect);
             labelRect.offsetMin = new Vector2(RowInset, 0f);
             labelRect.offsetMax = new Vector2(-(controlWidth + RowInset * 2f), 0f);
-            _stringRefreshers.Add(() => label.text = Strings.Get(key));
+            Localise(label, key);
             Track(label);
 
             return rect;
@@ -615,7 +620,7 @@ namespace HR.UI
             var row = Row(parent, key, ChipWidth);
 
             var chip = UiBuilder.CreateButton("Value", row, string.Empty,
-                () => { Clicked?.Invoke(); onClick?.Invoke(); });
+                Clicking(onClick));
             PinRight((RectTransform)chip.transform, ChipWidth, UiBuilder.TouchTarget);
 
             TrackShadow(chip.targetGraphic as Image, UiBuilder.TouchTarget);
@@ -628,13 +633,13 @@ namespace HR.UI
         Button Link(Transform parent, string key, Action onClick)
         {
             var button = UiBuilder.CreateButton(key, parent, Strings.Get(key),
-                () => { Clicked?.Invoke(); onClick?.Invoke(); });
+                Clicking(onClick));
 
             if (button.targetGraphic is Image fill) fill.color = new Color(1f, 1f, 1f, 0f);
 
             var label = button.GetComponentInChildren<Text>();
             UiBuilder.Resize(label, UiBuilder.BodySize);
-            _stringRefreshers.Add(() => label.text = Strings.Get(key));
+            Localise(label, key);
             Track(label);
             _presses.Add(Press(button));
             return button;
@@ -644,7 +649,7 @@ namespace HR.UI
         {
             var toggle = UiBuilder.CreateToggle(key, parent, Strings.Get(key), value, onChanged);
             var label = toggle.GetComponentInChildren<Text>();
-            _stringRefreshers.Add(() => label.text = Strings.Get(key));
+            Localise(label, key);
             Track(label);
 
             var visual = toggle.GetComponent<ToggleVisual>();

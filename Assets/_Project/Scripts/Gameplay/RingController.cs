@@ -353,7 +353,7 @@ namespace HR.Gameplay
 
             double scale = transform.localScale.x;
             double worldRadius = _builtRadius * scale;
-            return RingSegmentation.OpeningFor(360.0 - solid, _settings.Thickness * scale, worldRadius);
+            return GapSplit.OpeningFor(360.0 - solid, _settings.Thickness * scale, worldRadius);
         }
     }
 }

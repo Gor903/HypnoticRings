@@ -17,7 +17,6 @@ namespace HR.Input
 
         public bool ExternalDriver { get; set; }
 
-        public GestureTracker Tracker => _tracker;
         public double UserAngleDeg => _tracker?.AngleDeg ?? 0.0;
         public double VelocityDeg => _tracker?.VelocityDeg ?? 0.0;
 

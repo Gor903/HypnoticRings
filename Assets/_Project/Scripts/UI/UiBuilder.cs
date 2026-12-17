@@ -452,14 +452,6 @@ namespace HR.UI
             return layout;
         }
 
-        public static Image AddCard(VerticalLayoutGroup column, float alpha)
-        {
-            var image = column.gameObject.AddComponent<Image>();
-            image.color = new Color(1f, 1f, 1f, alpha);
-            image.raycastTarget = false;
-            return image;
-        }
-
         public static HorizontalLayoutGroup CreateRow(string name, Transform parent,
                                                       float height = TouchTarget,
                                                       float spacing = 24f)

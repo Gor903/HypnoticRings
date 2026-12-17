@@ -12,13 +12,9 @@
 # key or a stray permission travels to a phone without anybody noticing.
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/_verify.sh"
 
 artifact="${1:-$BUILD_DIR/hypnoticrings.aab}"
-problems=0
-
-note()  { printf '  %-44s %s\n' "$1" "$2"; }
-good()  { printf '  \033[32mok\033[0m    %-38s %s\n' "$1" "$2"; }
-bad()   { printf '  \033[31mFAIL\033[0m  %-38s %s\n' "$1" "$2"; problems=$((problems+1)); }
 
 [ -f "$artifact" ] || { fail "no artifact at $artifact"; exit 1; }
 
@@ -28,9 +24,9 @@ esac
 
 aab="$artifact"
 
-AP="$UNITY_ROOT/Data/PlaybackEngines/AndroidPlayer"
-JAVA="$AP/OpenJDK/bin/java"
-KEYTOOL="$AP/OpenJDK/bin/keytool"
+AP="$ANDROID_PLAYER"
+JAVA="$JAVA_BIN"
+KEYTOOL="$KEYTOOL_BIN"
 BT=$(ls "$AP"/Tools/bundletool-all-*.jar 2>/dev/null | head -1)
 
 for tool in "$JAVA" "$KEYTOOL"; do
@@ -51,7 +47,7 @@ echo "Identity"
 pkg=$(grep -oP 'package="\K[^"]+' <<<"$manifest" | head -1)
 vcode=$(grep -oP 'versionCode="\K[^"]+' <<<"$manifest" | head -1)
 vname=$(grep -oP 'versionName="\K[^"]+' <<<"$manifest" | head -1)
-[ "$pkg" = "com.gor903.hypnoticrings" ] && good "package" "$pkg" || bad "package" "$pkg"
+[ "$pkg" = "$PACKAGE_ID" ] && good "package" "$pkg" || bad "package" "$pkg"
 note "versionCode" "$vcode"
 note "versionName" "$vname"
 
@@ -59,28 +55,11 @@ echo
 echo "SDK levels"
 minsdk=$(grep -oP 'minSdkVersion="\K[^"]+' <<<"$manifest" | head -1)
 tgtsdk=$(grep -oP 'targetSdkVersion="\K[^"]+' <<<"$manifest" | head -1)
-[ "$minsdk" = "26" ] && good "minSdkVersion" "$minsdk" || bad "minSdkVersion" "$minsdk (want 26)"
-[ "$tgtsdk" = "36" ] && good "targetSdkVersion" "$tgtsdk" || bad "targetSdkVersion" "$tgtsdk (want 36)"
+check_sdk "$minsdk" "$tgtsdk"
 
 echo
 echo "Permissions"
-# Proved absent by counting, not by reading the list and believing it is complete.
-for forbidden in INTERNET ACCESS_NETWORK_STATE AD_ID; do
-  n=$(grep -c "permission.$forbidden" <<<"$manifest")
-  [ "$n" -eq 0 ] && good "$forbidden absent" "0 occurrences" || bad "$forbidden present" "$n occurrence(s)"
-done
-n=$(grep -c "permission.VIBRATE" <<<"$manifest")
-[ "$n" -ge 1 ] && good "VIBRATE present" "haptics need it (G-09)" || bad "VIBRATE missing" "spec 11.4 needs it"
-
-# A closed list: anything an update brings in that is not named here fails and gets looked at.
-unexpected=$(grep -oP 'uses-permission[^>]*android:name="\K[^"]+' <<<"$manifest" \
-  | grep -vxE "android.permission.VIBRATE|com\..*DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" || true)
-[ -z "$unexpected" ] && good "nothing rode along" "every permission is one we named" \
-  || bad "unnamed permissions" "$(tr '\n' ' ' <<<"$unexpected")"
-
-echo
-echo "  every uses-permission line in the bundle:"
-grep -oP 'uses-permission[^>]*android:name="\K[^"]+' <<<"$manifest" | sed 's/^/    /' || echo "    (none)"
+check_permissions "$manifest" "$(grep -oP 'uses-permission[^>]*android:name="\K[^"]+' <<<"$manifest")"
 
 echo
 echo "Orientation and packaging"
@@ -100,32 +79,16 @@ echo "Signature"
 cert=$("$KEYTOOL" -printcert -jarfile "$aab" 2>/dev/null)
 owner=$(grep -oP 'Owner: \K.*' <<<"$cert" | head -1)
 sha=$(grep -oP 'SHA256: \K.*' <<<"$cert" | head -1)
-if [ -z "$owner" ]; then
-  bad "unsigned" "no JAR signature in the bundle"
-elif grep -qi "Android Debug" <<<"$owner"; then
-  bad "debug key" "$owner"
-else
-  good "signed by" "$owner"
-  note "SHA-256" "$sha"
-  echo "    ^ the human compares this in Play Console after upload"
-fi
+check_signer "$owner" "$sha"
+[ -n "$owner" ] && echo "    ^ the human compares this in Play Console after upload"
 
 echo
 echo "Contents"
-total=$(unzip -l "$aab" | tail -1)
-note "entries" "$(echo "$total" | awk '{print $2}') files, $(echo "$total" | awk '{print $1}') bytes uncompressed"
-echo "  largest entries:"
-unzip -l "$aab" | sort -rn | head -6 | awk '{printf "    %10s  %s\n", $1, $4}'
+print_contents "$aab"
 
 echo
 echo "Native libraries"
-libs=$(unzip -l "$aab" | grep -oP 'lib/\K[^/]+' | sort -u)
-echo "$libs" | sed 's/^/    /'
-if [ "$(echo "$libs" | wc -l)" -eq 1 ] && [ "$libs" = "arm64-v8a" ]; then
-  good "arm64-v8a only" "no second native library riding along"
-else
-  bad "unexpected ABIs" "$(echo $libs)"
-fi
+check_abis "$(unzip -l "$aab" | grep -oP 'lib/\K[^/]+' | sort -u)"
 
 echo
 echo "Delivery size"

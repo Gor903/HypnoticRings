@@ -109,6 +109,7 @@ namespace HR.App
             tunnelGo.transform.SetParent(transform, false);
             _tunnel = tunnelGo.AddComponent<TunnelController>();
             var pool = new RingPool(config, tunnelGo.transform, material);
+            pool.Prewarm(TunnelController.MaxRingsInFrame / 2);
             _tunnel.Initialise(config, _ball, pool);
 
             _tunnel.AutoStep = false;

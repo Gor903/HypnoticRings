@@ -141,7 +141,5 @@ namespace HR.Core
             if (value > 1f) { repairs.Add($"{name} was {value}"); return 1f; }
             return value;
         }
-
-        public SaveData Clone() => (SaveData)MemberwiseClone();
     }
 }
