@@ -55,7 +55,7 @@ for attempt in 1 2 3 4 5; do
 done
 if [ "$activated" -ne 1 ]; then
   fail "Unity licence activation failed"
-  grep -i -E "licen|error|fail|serial|entitlement" "$LOG_DIR/licence.log" 2>/dev/null | tail -20
+  grep -E "\[Error\]|fatal error|Aborting" "$LOG_DIR/licence.log" 2>/dev/null | tail -20
   exit 1
 fi
 ok "licence activated"
