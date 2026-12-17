@@ -124,9 +124,10 @@ namespace HR.Tests.PlayMode
 
             var start = _boot.Ball.transform.position;
             float travelled = 0f;
-            for (int frame = 0; frame < 120; frame++)
+            int steps = (int)(CountdownClock.FirstDigit * CountdownClock.DigitSeconds / Time.fixedDeltaTime);
+            for (int step = 0; step < steps; step++)
             {
-                yield return null;
+                yield return new WaitForFixedUpdate();
                 if (_boot.Game.State != GameState.Countdown) break;
                 travelled = Mathf.Max(travelled,
                     Vector2.Distance(start, _boot.Ball.transform.position));
