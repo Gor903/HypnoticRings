@@ -57,7 +57,6 @@ namespace HR.Tests.PlayMode
             var tunnelGo = new GameObject("Tunnel");
             tunnelGo.transform.SetParent(_root.transform, false);
             var tunnel = tunnelGo.AddComponent<TunnelController>();
-            tunnel.AutoStep = false;
             tunnel.Initialise(_config, ball, new RingPool(_config, tunnelGo.transform, material));
             tunnel.SetFadeColour(Color.black);
             tunnel.SetRingColours(new[] { Color.white });
