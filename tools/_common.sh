@@ -13,9 +13,10 @@ LOG_DIR="$PROJECT_ROOT/.logs"
 # without bound and bury a slice's diff in binary noise. Mirrors HR.Core.ArtifactPaths, which
 # is the same answer for the editor tooling and the tests — one of the three disagreeing is
 # how a frame gets written where nobody looks for it.
-ARTIFACTS="${HR_ARTIFACTS:-$HOME/Desktop/game-builds/HypnoticRings}"
+ARTIFACTS="${HR_ARTIFACTS:-$HOME/Desktop/games/game-artifacts/HypnoticRings}"
 BUILD_DIR="$ARTIFACTS/builds"
 SHOTS_DIR="$ARTIFACTS/screenshots"
+DOCS_DIR="$ARTIFACTS/docs"
 mkdir -p "$LOG_DIR"
 
 UNITY_VERSION="${UNITY_VERSION:-6000.6.4f1}"

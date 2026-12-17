@@ -7,7 +7,9 @@ namespace HR.Core
     {
         public const string OverrideVariable = "HR_ARTIFACTS";
 
-        public const string FolderName = "game-builds";
+        public const string GamesFolder = "games";
+
+        public const string FolderName = "game-artifacts";
 
         public const string GameName = "HypnoticRings";
 
@@ -21,7 +23,7 @@ namespace HR.Core
                 string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 if (string.IsNullOrEmpty(home)) home = Environment.GetEnvironmentVariable("HOME") ?? ".";
 
-                return Path.Combine(home, "Desktop", FolderName, GameName);
+                return Path.Combine(home, "Desktop", GamesFolder, FolderName, GameName);
             }
         }
 
@@ -30,6 +32,10 @@ namespace HR.Core
         public static string Screenshots => Path.Combine(Root, "screenshots");
 
         public static string StoreArt => Path.Combine(Root, "store-art");
+
+        public static string Docs => Path.Combine(Root, "docs");
+
+        public static string Benchmarks => Path.Combine(Docs, "benchmarks");
 
         public static string Ensure(params string[] parts)
         {

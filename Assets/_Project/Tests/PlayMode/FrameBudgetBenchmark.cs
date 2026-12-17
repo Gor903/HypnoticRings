@@ -16,7 +16,7 @@ namespace HR.Tests.PlayMode
     public class FrameBudgetBenchmark
     {
         const float Dt = 1f / 90f;
-        const string OutputPath = "docs/benchmarks/frame-budget.md";
+        static string OutputPath => Path.Combine(ArtifactPaths.Benchmarks, "frame-budget.md");
 
         GameConfig _config;
         TunnelSettings _settings;
