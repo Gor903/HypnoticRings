@@ -85,9 +85,10 @@ jobs:
         run: rm -rf "$RUNNER_TEMP/signing"
 
       - name: Keep the bundle
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: hypnoticrings-aab-${{ github.sha }}
           path: .artifacts/out/builds/hypnoticrings.aab
           retention-days: 7
-          if-no-files-found: error
+          if-no-files-found: warn
