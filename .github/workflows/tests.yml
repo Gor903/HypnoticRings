@@ -3,7 +3,7 @@ name: tests
 on:
   push:
     branches: ['**']
-    paths-ignore: ['docs/**', '**/*.md']
+    paths-ignore: ['docs/**', '**/*.md', '.github/workflows/android.yml']
   workflow_dispatch:
     inputs:
       endurance:
