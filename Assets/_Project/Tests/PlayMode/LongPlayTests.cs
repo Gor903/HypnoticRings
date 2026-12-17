@@ -117,8 +117,8 @@ namespace HR.Tests.PlayMode
             if (ring == null) return;
 
             double want = TunnelMath.ShortestDeltaDeg(
-                ring.NearestGapWorldDeg(_boot.Tunnel.BallAt(0).AngleDeg),
-                _boot.Tunnel.BallAt(0).AngleDeg);
+                ring.NearestGapWorldDeg(_boot.Tunnel.Ball.AngleDeg),
+                _boot.Tunnel.Ball.AngleDeg);
             double most = _config.comfortSpinDeg * dt;
 
             _fingerAngle += Mathf.Clamp((float)want, (float)-most, (float)most) / _config.sensitivity;
