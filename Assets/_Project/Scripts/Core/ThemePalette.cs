@@ -116,79 +116,10 @@ namespace HR.Core
             return problems;
         }
 
-        public static ThemePalette For(Theme theme)
-        {
-            switch (theme)
-            {
-                case Theme.MinimalLight:
+        public static ThemePalette For(Theme theme) => ThemeCatalog.Get(theme).Palette();
 
-                    return new ThemePalette(theme, "#F7F7F5", new[] { "#141414" }, "#141414",
-                        "#F7F7F5", "#141414", 0.55, 0.0);
+        public static Theme[] All => ThemeCatalog.Cards();
 
-                case Theme.MinimalDark:
-
-                    return new ThemePalette(theme, "#0E0E10", new[] { "#F2F2F0" }, "#F2F2F0",
-                        "#0E0E10", "#F2F2F0", 0.55, 0.0);
-
-                case Theme.Neon:
-                    return new ThemePalette(theme, "#05060F",
-                        new[] { "#19F0FF", "#FF2BD6", "#8B5CFF" }, "#FFFFFF",
-                        "#05060F", "#E8F0FF", 0.50, 0.80,
-                        shimmerSeconds: 2.4, shimmerDepth: 0.10);
-
-                case Theme.Deco:
-
-                    return new ThemePalette(theme, "#0C1412",
-                        new[] { "#D9B25F", "#F0E2B6", "#2E8B72" }, "#FFF6DC",
-                        "#0C1412", "#F0E2B6", 0.55, 0.25);
-
-                case Theme.Sumie:
-
-                    return new ThemePalette(theme, "#F1EAD9",
-                        new[] { "#1B1B1B", "#4A4A4A", "#6B6B6B" }, "#D7381F",
-                        "#F1EAD9", "#1B1B1B", 0.50, 0.0);
-
-                case Theme.Ocean:
-
-                    return new ThemePalette(theme, "#03161F",
-                        new[] { "#3DE8D0", "#5AB8FF", "#7A7CFF" }, "#FFD6A5",
-                        "#03161F", "#D6F5F2", 0.55, 0.45,
-                        shimmerSeconds: 3.6, shimmerDepth: 0.12);
-
-                case Theme.Bauhaus:
-
-                    return new ThemePalette(theme, "#F2E9DC",
-                        new[] { "#D62828", "#1E40AF", "#111111" }, "#111111",
-                        "#F2E9DC", "#111111", 0.50, 0.0);
-
-                case Theme.Crt:
-
-                    return new ThemePalette(theme, "#020A04",
-                        new[] { "#4DFF7A", "#2BBF55", "#8CFFA8" }, "#FFB000",
-                        "#020A04", "#B8FFC9", 0.50, 0.35);
-
-                case Theme.Ember:
-
-                    return new ThemePalette(theme, "#140604",
-                        new[] { "#FF7A1A", "#FFB02E", "#E8431F" }, "#FFF4D9",
-                        "#140604", "#FFE4CC", 0.50, 0.70,
-                        trailHot: "#FFF4D9", trailCool: "#8A1403");
-
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(theme));
-            }
-        }
-
-        public static Theme[] All => new[]
-        {
-            Theme.MinimalLight, Theme.Neon, Theme.Deco, Theme.Sumie, Theme.Ocean, Theme.Bauhaus,
-            Theme.Crt,
-        };
-
-        public static Theme[] Every => new[]
-        {
-            Theme.MinimalLight, Theme.MinimalDark, Theme.Neon, Theme.Deco, Theme.Sumie,
-            Theme.Ocean, Theme.Bauhaus, Theme.Crt, Theme.Ember,
-        };
+        public static Theme[] Every => ThemeCatalog.Every();
     }
 }

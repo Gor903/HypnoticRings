@@ -192,14 +192,14 @@ namespace HR.UI
                 var palette = ThemePalette.For(theme);
                 var rings = RingColoursOf(palette);
 
-                bool split = theme == Theme.MinimalLight;
+                bool split = ThemeCatalog.HasVariants(theme);
                 var preview = split
                     ? SplitPreview(card.transform, palette, rings)
                     : UiBuilder.CreateRingPreview("Preview", card.transform, PreviewSize,
                         ThemeApplier.ToColor(palette.Background), rings,
                         ThemeApplier.ToColor(palette.Ball));
 
-                if (split) BuildVariantHalves(card);
+                if (split) BuildVariantHalves(card, theme);
 
                 preview.anchorMin = new Vector2(0.5f, 1f);
                 preview.anchorMax = new Vector2(0.5f, 1f);
@@ -246,7 +246,7 @@ namespace HR.UI
 
         static RectTransform SplitPreview(Transform parent, ThemePalette light, Color[] lightRings)
         {
-            var dark = ThemePalette.For(Theme.MinimalDark);
+            var dark = ThemePalette.For(ThemeCatalog.VariantsOf(light.Theme)[1]);
 
             return UiBuilder.CreateSplitRingPreview("Preview", parent, PreviewSize,
                 ThemeApplier.ToColor(light.Background), lightRings,
@@ -255,10 +255,11 @@ namespace HR.UI
                 ThemeApplier.ToColor(dark.Ball));
         }
 
-        void BuildVariantHalves(Button card)
+        void BuildVariantHalves(Button card, Theme family)
         {
-            Half("PickLight", 0f, 0.5f, Theme.MinimalLight);
-            Half("PickDark", 0.5f, 1f, Theme.MinimalDark);
+            var variants = ThemeCatalog.VariantsOf(family);
+            Half("PickLight", 0f, 0.5f, variants[0]);
+            Half("PickDark", 0.5f, 1f, variants[1]);
 
             void Half(string name, float from, float to, Theme variant)
             {

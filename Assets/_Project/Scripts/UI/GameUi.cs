@@ -458,9 +458,7 @@ namespace HR.UI
         {
             if (_carousel == null || _settings == null) return;
 
-            var wanted = _settings.Theme == Theme.MinimalDark
-                ? Theme.MinimalLight
-                : _settings.Theme;
+            var wanted = ThemeCatalog.FamilyOf(_settings.Theme);
 
             var all = ThemePalette.All;
             for (int i = 0; i < all.Length; i++)
@@ -502,11 +500,9 @@ namespace HR.UI
                 bool unlocked = _score.IsUnlocked(theme);
                 button.interactable = unlocked;
 
-                bool minimal = theme == Theme.MinimalLight;
+                bool variants = ThemeCatalog.HasVariants(theme);
                 var picked = _settings != null ? _settings.Theme : theme;
-                bool chosen = _settings != null
-                              && (picked == theme
-                                  || (minimal && picked == Theme.MinimalDark));
+                bool chosen = _settings != null && ThemeCatalog.FamilyOf(picked) == theme;
 
                 if (button.targetGraphic != null)
                     button.targetGraphic.color = chosen ? accent : surface;
@@ -518,13 +514,13 @@ namespace HR.UI
                 label.color = colour;
 
                 var padlock = _themeLocks[theme];
-                padlock.text = minimal
-                    ? Strings.Get(Strings.VariantKey(chosen ? picked : Theme.MinimalLight))
+                padlock.text = variants
+                    ? Strings.Get(Strings.VariantKey(chosen ? picked : theme))
                     : unlocked
                         ? string.Empty
                         : Strings.Format("theme.locked", ScoreKeeper.RequiredBestFor(theme));
                 var lockColour = chosen ? accentText : ink;
-                lockColour.a = minimal ? 1f : (unlocked ? 0f : 0.7f);
+                lockColour.a = variants ? 1f : (unlocked ? 0f : 0.7f);
                 padlock.color = lockColour;
             }
         }
