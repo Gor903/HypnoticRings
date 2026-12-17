@@ -52,10 +52,18 @@ run_suite() {
   # between them, against about four for everything else. Run every time, they are the reason a
   # regression stops being run at all, so they are opt-in: HR_ENDURANCE=1 at a phase boundary
   # and before any release. Left out, the suite stays cheap enough to run on every change.
-  local skip=()
+  local excluded=() skip=()
   if [ "${HR_ENDURANCE:-0}" != "1" ] && [ "$platform" = "PlayMode" ]; then
-    skip=(-testCategory "!Endurance")
+    excluded+=("!Endurance")
     echo "  (endurance tests skipped; HR_ENDURANCE=1 to include them)"
+  fi
+  # A CI container has no sound device and no GPU; those tests still run on this machine.
+  if [ "${HR_SKIP_DEVICE:-0}" = "1" ]; then
+    excluded+=("!Device")
+    echo "  (device tests skipped: sound and rendering need real hardware)"
+  fi
+  if [ "${#excluded[@]}" -gt 0 ]; then
+    skip=(-testCategory "$(IFS=';'; echo "${excluded[*]}")")
   fi
 
   # -nographics is safe here: tests do not need a rendering device, and asking for one on a

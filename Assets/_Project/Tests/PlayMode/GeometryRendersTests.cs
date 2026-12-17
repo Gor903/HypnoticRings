@@ -32,6 +32,7 @@ namespace HR.Tests.PlayMode
         }
 
         [UnityTest]
+        [Category("Device")]
         public IEnumerator The_tunnel_and_the_ball_are_actually_drawn()
         {
             var settings = _config.ToSettings();

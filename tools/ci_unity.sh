@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# GitHub Actions only, inside the unityci/editor container: activate the licence, run one job, hand the licence back.
+#
+#   tools/ci_unity.sh tests [both|full]   tools/run_tests.sh under a CI licence
+#   tools/ci_unity.sh release             bridge removed, signed .aab built, then read by verify_artifact.sh
+#
+# Activation mirrors GameCI: a Personal .ulf carries its serial in DeveloperData, and the serial
+# activates through -serial like a paid one. See D-141.
+set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
+
+job="${1:-}"; shift || true
+case "$job" in
+  tests|release) ;;
+  *) echo "usage: $0 tests [both|full] | release" >&2; exit 2 ;;
+esac
+
+need=""
+for bin in python3 free pgrep git; do command -v "$bin" >/dev/null 2>&1 || need="$need $bin"; done
+if [ -n "$need" ]; then
+  say "installing into the container:$need"
+  apt-get update -qq >/dev/null && apt-get install -y -qq python3 procps git >/dev/null || { fail "could not install$need"; exit 1; }
+fi
+
+serial="${UNITY_SERIAL:-}"
+if [ -z "$serial" ] && [ -n "${UNITY_LICENSE:-}" ]; then
+  serial=$(python3 -c '
+import base64, os, re, sys
+m = re.search(r"<DeveloperData Value=\"([^\"]+)\"", os.environ["UNITY_LICENSE"])
+if not m:
+    sys.exit("UNITY_LICENSE has no DeveloperData; it is not a .ulf file")
+print(base64.b64decode(m.group(1)).decode("latin-1")[4:])
+') || exit 1
+fi
+[ -n "$serial" ] && echo "::add-mask::$serial"
+
+for v in UNITY_EMAIL UNITY_PASSWORD; do
+  [ -n "${!v:-}" ] || { fail "secret $v is not set"; exit 1; }
+done
+[ -n "$serial" ] || { fail "neither UNITY_LICENSE nor UNITY_SERIAL is set"; exit 1; }
+
+blank=$(mktemp -d)
+mkdir -p "$blank/Assets"
+
+licence() {
+  "$UNITY_BIN" -batchmode -nographics -quit -logFile "$LOG_DIR/licence.log" -projectPath "$blank" \
+    -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" "$@"
+}
+
+activated=0
+for attempt in 1 2 3 4 5; do
+  if licence -serial "$serial"; then activated=1; break; fi
+  say "activation attempt $attempt failed; retrying in $((attempt * 15))s"
+  sleep $((attempt * 15))
+done
+if [ "$activated" -ne 1 ]; then
+  fail "Unity licence activation failed"
+  grep -E "\[Error\]|fatal error|Aborting" "$LOG_DIR/licence.log" 2>/dev/null | tail -20
+  exit 1
+fi
+ok "licence activated"
+trap 'licence -returnlicense >/dev/null 2>&1 && say "licence returned"' EXIT
+
+release() {
+  run_unity remove-mcp -nographics -executeMethod HR.Editor.PackageTool.CIRemoveMcp
+  if grep -q '"com.coplaydev.unity-mcp"' "$PROJECT_ROOT/Packages/manifest.json"; then
+    fail "the MCP bridge is still in the manifest; ReleaseTool would refuse"
+    grep -E "\[HR\]|error CS|Exception" "$LOG_DIR/remove-mcp.log" | tail -20
+    return 1
+  fi
+  ok "MCP bridge removed for this build"
+
+  local ks=/tmp/hr-signing/upload.keystore
+  mkdir -p /tmp/hr-signing
+  cp "$HYPNOTICRINGS_KEYSTORE" "$ks" && chmod 600 "$ks" || { fail "could not copy the upload key into the container"; return 1; }
+  export HYPNOTICRINGS_KEYSTORE="$ks"
+  local p1=empty p2=empty
+  [ -n "${HYPNOTICRINGS_KEYSTORE_PASS:-}" ] && p1=set
+  [ -n "${HYPNOTICRINGS_KEY_PASS:-}" ] && p2=set
+  say "signing: $(stat -c '%s bytes, owner %U, mode %a' "$ks"), keystore password $p1, key password $p2"
+
+  "$PROJECT_ROOT/tools/build_android.sh" release || {
+    grep -E "\[HypnoticRings\]|error CS|Exception" "$LOG_DIR/build-release.log" | tail -40
+    grep -i -E "keystore|keyalias|signing" "$LOG_DIR/build-release.log" | grep -v -i "pass[a-z]*[:=]" | head -30
+    return 1
+  }
+  "$PROJECT_ROOT/tools/verify_artifact.sh" "$BUILD_DIR/hypnoticrings.aab"
+}
+
+case "$job" in
+  tests)   "$PROJECT_ROOT/tools/run_tests.sh" "${1:-both}" ;;
+  release) release ;;
+esac
