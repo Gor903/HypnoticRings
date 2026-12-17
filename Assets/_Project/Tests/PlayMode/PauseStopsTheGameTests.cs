@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using HR.App;
 using HR.Core;
 using HR.Gameplay;
@@ -73,8 +74,10 @@ namespace HR.Tests.PlayMode
         {
             yield return null;
 
-            Assert.IsFalse(_boot.Tunnel.AutoStep,
-                "the tunnel still steps itself, so it advances twice per physics frame");
+            var selfStep = typeof(TunnelController).GetMethod("FixedUpdate",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            Assert.IsNull(selfStep,
+                "the tunnel steps itself, so it advances twice per physics frame");
         }
 
         [UnityTest]

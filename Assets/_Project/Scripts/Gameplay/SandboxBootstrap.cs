@@ -28,6 +28,11 @@ namespace HR.Gameplay
             Tunnel.CompressionEnabled = compress;
             Tunnel.RotationEnabled = rotate;
         }
+
+        void FixedUpdate()
+        {
+            if (Tunnel != null) Tunnel.Step(Time.fixedDeltaTime);
+        }
     }
 }
 #endif

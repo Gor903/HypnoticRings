@@ -59,7 +59,6 @@ namespace HR.Tests.PlayMode
             _pool = new RingPool(_config, tunnelGo.transform, material);
             _pool.Prewarm(TunnelController.MaxRingsInFrame / 2);
             _tunnel.Initialise(_config, _ball, _pool);
-            _tunnel.AutoStep = false;
             _tunnel.BeginRun(seed);
 
             var inputGo = new GameObject("Input");
