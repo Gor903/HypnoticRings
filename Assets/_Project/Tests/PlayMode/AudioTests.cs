@@ -77,6 +77,7 @@ namespace HR.Tests.PlayMode
         }
 
         [UnityTest]
+        [Category("Device")]
         public IEnumerator Muting_the_music_leaves_the_effects_alone()
         {
             _settings.musicEnabled = false;
@@ -95,6 +96,7 @@ namespace HR.Tests.PlayMode
         }
 
         [UnityTest]
+        [Category("Device")]
         public IEnumerator Muting_the_effects_leaves_the_music_alone()
         {
             _settings.soundEnabled = false;
