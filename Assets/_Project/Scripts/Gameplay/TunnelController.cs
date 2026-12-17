@@ -13,11 +13,7 @@ namespace HR.Gameplay
         GameConfig _config;
         TunnelSettings _settings;
 
-        const int MaxBalls = 1;
-        readonly BallController[] _balls = new BallController[MaxBalls];
-        int _ballCount;
-
-        BallController _ball => _ballCount > 0 ? _balls[0] : null;
+        BallController _ball;
         RingPool _pool;
         RingGenerator _generator;
         DifficultySnapshot _difficulty;
@@ -46,26 +42,25 @@ namespace HR.Gameplay
         public double LastCompressionSpeed { get; private set; }
         public int ActiveRingCount => _rings.Count;
 
-        readonly bool[] _struck = new bool[MaxBalls];
+        bool _struck;
 
         public void Initialise(GameConfig config, BallController ball, RingPool pool = null)
         {
             _config = config;
             _settings = config.ToSettings();
-            if (_balls[0] != null) _balls[0].Struck -= NoteStrike;
-            _balls[0] = ball;
-            _ballCount = ball != null ? 1 : 0;
+            if (_ball != null) _ball.Struck -= NoteStrike;
+            _ball = ball;
             if (ball != null) ball.Struck += NoteStrike;
             _pool = pool;
             BaseCompressionSpeed = config.baseCompressionSpeed;
             _difficulty = DifficultySnapshot.Opening;
         }
 
-        void NoteStrike(float speed) => _struck[0] = true;
+        void NoteStrike(float speed) => _struck = true;
 
         void OnDestroy()
         {
-            if (_balls[0] != null) _balls[0].Struck -= NoteStrike;
+            if (_ball != null) _ball.Struck -= NoteStrike;
         }
 
         public void SetRingColours(IReadOnlyList<Color> colours)
@@ -80,10 +75,9 @@ namespace HR.Gameplay
 
         public const float HotMix = 0.7f;
 
-        public void SetHotRing(int ballSlot, bool hot)
+        public void SetHotRing(bool hot)
         {
-            if (ballSlot < 0 || ballSlot >= _ballCount) return;
-            var ring = ResolveRingFor(_balls[ballSlot]);
+            var ring = ResolveBallRing();
             if (ring != null) ring.SetHot(hot);
         }
         double _depthFade = 1.0;
@@ -136,15 +130,11 @@ namespace HR.Gameplay
             _nextSpawnIndex = 0;
             PassedCount = 0;
             _lastPassedIndex = -1;
-            _ballCount = _balls[0] != null ? 1 : 0;
 
             _ledgerClock = 0.0;
-            for (int i = 0; i < MaxBalls; i++)
-            {
-                _ledgers[i].Reset();
-                _struck[i] = false;
-                _stepsOutside[i] = 0;
-            }
+            _ledger.Reset();
+            _struck = false;
+            _stepsOutside = 0;
 
             for (double radius = _settings.TargetRadius; radius <= OuterLimit; radius += StepNow)
             {
@@ -154,7 +144,7 @@ namespace HR.Gameplay
 
             var band = BallLaunch.BandFor(_settings);
             _ball.Launch(BallLaunch.For(seed, band.Inner, band.Outer, _config.cruiseSpeed));
-            ApplyShading(InnermostOccupiedRing());
+            ApplyShading(ResolveBallRing());
         }
 
         RingController _solidRing;
@@ -183,7 +173,7 @@ namespace HR.Gameplay
             double inner = outer - _settings.BallRadius * 0.5;
             _ball.Launch(BallLaunch.For(seed, inner, outer, _config.cruiseSpeed));
 
-            ApplyShading(InnermostOccupiedRing());
+            ApplyShading(ResolveBallRing());
         }
 
         public void EndCountdown(bool dissolve)
@@ -254,47 +244,34 @@ namespace HR.Gameplay
         {
             double step = StepNow;
 
+            var own = ResolveRingFor(_ball);
+            double low, high;
+
+            if (_ball == null)
+            {
+                low = double.MaxValue;
+                high = double.MinValue;
+            }
+            else if (own == null)
+            {
+                low = OutermostRadius() - step * SolidRingsOutside;
+                high = double.MaxValue;
+            }
+            else
+            {
+                double reach = ReachOf(_ball, dt);
+                low = Math.Min(own.Radius - step, _ball.DistanceToCentre - reach) - 1e-6;
+                high = own.Radius + step * SolidRingsOutside;
+            }
+
             for (int i = 0; i < _rings.Count; i++)
             {
                 var ring = _rings[i];
-                bool solid = false;
-
-                for (int b = 0; b < _ballCount && !solid; b++)
-                {
-                    var own = ResolveRingFor(_balls[b]);
-
-                    if (own == null)
-                    {
-                        solid = ring.Radius >= OutermostRadius() - step * SolidRingsOutside;
-                        continue;
-                    }
-
-                    double reach = ReachOf(_balls[b], dt);
-                    double inner = Math.Min(own.Radius - step, _balls[b].DistanceToCentre - reach);
-
-                    solid = ring.Radius >= inner - 1e-6
-                            && ring.Radius <= own.Radius + step * SolidRingsOutside;
-                }
-
-                ring.SetSolid(solid);
+                ring.SetSolid(ring.Radius >= low && ring.Radius <= high);
             }
         }
 
-        public RingController InnermostOccupiedRing()
-        {
-            RingController best = null;
-            for (int b = 0; b < _ballCount; b++)
-            {
-                var ring = ResolveRingFor(_balls[b]);
-                if (ring == null) continue;
-                if (best == null || ring.Radius < best.Radius) best = ring;
-            }
-            return best;
-        }
-
-        public int BallCount => _ballCount;
-
-        public BallController BallAt(int index) => _balls[index];
+        public BallController Ball => _ball;
 
         void Rotate(double dt)
         {
@@ -366,42 +343,40 @@ namespace HR.Gameplay
             return ahead > 0 ? ahead : 1;
         }
 
-        readonly TouchLedger[] _ledgers = { new TouchLedger() };
+        readonly TouchLedger _ledger = new TouchLedger();
         double _ledgerClock;
 
-        public int TouchesOn(int ballSlot) =>
-            ballSlot >= 0 && ballSlot < MaxBalls ? _ledgers[ballSlot].Touches : 0;
+        public int Touches => _ledger.Touches;
 
         void StepLedgers(double dt)
         {
             _ledgerClock += dt;
 
-            for (int b = 0; b < _ballCount; b++)
-            {
-                var ball = _balls[b];
-                var ring = ResolveRingFor(ball);
-                bool knocked = _struck[b];
-                _struck[b] = false;
+            var ball = _ball;
+            if (ball == null) return;
 
-                if (ball == null || ring == null) { _ledgers[b].Reset(); continue; }
+            var ring = ResolveRingFor(ball);
+            bool knocked = _struck;
+            _struck = false;
 
-                _ledgers[b].Watch(ring.SpawnIndex);
+            if (ring == null) { _ledger.Reset(); return; }
 
-                double distance = ball.DistanceToCentre;
-                if (distance <= 1e-6) continue;
+            _ledger.Watch(ring.SpawnIndex);
 
-                Vector2 position = ball.Body.position;
-                Vector2 outward = new Vector2((float)(position.x / distance), (float)(position.y / distance));
-                double radial = Vector2.Dot(ball.Body.linearVelocity, outward);
+            double distance = ball.DistanceToCentre;
+            if (distance <= 1e-6) return;
 
-                double innerSurface = ring.Radius - _settings.Thickness * 0.5;
-                double reach = Math.Abs(radial) * dt;
-                bool touching = knocked
-                                || distance + _settings.BallRadius >= innerSurface - ContactSlack - reach;
+            Vector2 position = ball.Body.position;
+            Vector2 outward = new Vector2((float)(position.x / distance), (float)(position.y / distance));
+            double radial = Vector2.Dot(ball.Body.linearVelocity, outward);
 
-                if (_ledgers[b].Step(_ledgerClock, radial, touching, knocked))
-                    BallTouchedRing?.Invoke(_ledgers[b].Touches);
-            }
+            double innerSurface = ring.Radius - _settings.Thickness * 0.5;
+            double reach = Math.Abs(radial) * dt;
+            bool touching = knocked
+                            || distance + _settings.BallRadius >= innerSurface - ContactSlack - reach;
+
+            if (_ledger.Step(_ledgerClock, radial, touching, knocked))
+                BallTouchedRing?.Invoke(_ledger.Touches);
         }
 
         public const double ContactSlack = 0.02;
@@ -451,12 +426,7 @@ namespace HR.Gameplay
 
         void DetectPass()
         {
-            for (int slot = 0; slot < _ballCount; slot++) DetectPassFor(slot);
-        }
-
-        void DetectPassFor(int slot)
-        {
-            var ball = _balls[slot];
+            var ball = _ball;
             if (ball == null) return;
 
             if (ResolveRingFor(ball) == null) return;
@@ -465,7 +435,7 @@ namespace HR.Gameplay
 
             while (true)
             {
-                var passed = LowestClearedRing(distance, slot);
+                var passed = LowestClearedRing(distance);
                 if (passed == null) return;
 
                 PassedCount++;
@@ -476,7 +446,7 @@ namespace HR.Gameplay
             }
         }
 
-        RingController LowestClearedRing(double distance, int slot)
+        RingController LowestClearedRing(double distance)
         {
             RingController lowest = null;
 
@@ -491,19 +461,7 @@ namespace HR.Gameplay
                 if (lowest == null || ring.SpawnIndex < lowest.SpawnIndex) lowest = ring;
             }
 
-            if (lowest == null || IsOwnedByAnother(lowest, slot)) return null;
-
             return lowest;
-        }
-
-        bool IsOwnedByAnother(RingController ring, int exceptSlot)
-        {
-            for (int i = 0; i < _ballCount; i++)
-            {
-                if (i == exceptSlot || _balls[i] == null) continue;
-                if (ReferenceEquals(ResolveRingFor(_balls[i]), ring)) return true;
-            }
-            return false;
         }
 
         void ApplyShading(RingController ballRing)
@@ -555,27 +513,21 @@ namespace HR.Gameplay
 
         public const int StepsOutsideBeforeLost = 2;
 
-        readonly int[] _stepsOutside = new int[MaxBalls];
+        int _stepsOutside;
 
         public bool IsBallOutOfBounds()
         {
-            for (int b = 0; b < _ballCount; b++)
+            if (_ball == null) return false;
+
+            var ring = ResolveRingFor(_ball);
+            if (ring == null)
             {
-                var ball = _balls[b];
-                if (ball == null) continue;
-
-                var ring = ResolveRingFor(ball);
-                if (ring == null)
-                {
-                    _stepsOutside[b]++;
-                    if (_stepsOutside[b] >= StepsOutsideBeforeLost) return true;
-                    continue;
-                }
-
-                _stepsOutside[b] = 0;
-                if (TunnelMath.IsOutOfBounds(ball.DistanceToCentre, ring.Radius, StepNow)) return true;
+                _stepsOutside++;
+                return _stepsOutside >= StepsOutsideBeforeLost;
             }
-            return false;
+
+            _stepsOutside = 0;
+            return TunnelMath.IsOutOfBounds(_ball.DistanceToCentre, ring.Radius, StepNow);
         }
 
         public RingController RingClosedOnCentre()
