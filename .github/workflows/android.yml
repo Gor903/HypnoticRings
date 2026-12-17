@@ -50,7 +50,7 @@ jobs:
           HYPNOTICRINGS_KEY_ALIAS: ${{ secrets.HYPNOTICRINGS_KEY_ALIAS }}
           HYPNOTICRINGS_KEY_PASS: ${{ secrets.HYPNOTICRINGS_KEY_PASS }}
         run: |
-          docker run --rm -v "$PWD:/project" -w /project \
+          docker run --rm --shm-size=2g -v "$PWD:/project" -w /project \
             -v "$RUNNER_TEMP/signing:/signing:ro" \
             -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
             -e HYPNOTICRINGS_KEYSTORE=/signing/upload.keystore \
