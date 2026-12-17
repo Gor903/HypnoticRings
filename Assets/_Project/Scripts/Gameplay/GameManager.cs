@@ -81,6 +81,23 @@ namespace HR.Gameplay
 
         public bool StartPlaying() => _states.Fire(GameTrigger.Started);
 
+        public RunSnapshot Snapshot(int continuesUsed) =>
+            new RunSnapshot(Score, Mode, continuesUsed);
+
+        public bool Continue(in RunSnapshot snapshot)
+        {
+            if (_states.State != GameState.GameOver || snapshot.Mode != Mode) return false;
+
+            _grace = 0.0;
+            _score.ResumeRun(snapshot.Score);
+            _appliedDifficultyForScore = -1;
+            ApplyDifficulty();
+
+            _tunnel.BeginRun(_seed);
+
+            return _states.Fire(GameTrigger.Retry);
+        }
+
         public const double ResumeGraceSeconds = 0.3;
 
         double _grace;

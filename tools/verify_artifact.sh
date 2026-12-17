@@ -60,6 +60,7 @@ check_sdk "$minsdk" "$tgtsdk"
 echo
 echo "Permissions"
 check_permissions "$manifest" "$(grep -oP 'uses-permission[^>]*android:name="\K[^"]+' <<<"$manifest")"
+check_admob_app_id "$(grep -oP 'ads.APPLICATION_ID"[^>]*android:value="\K[^"]+' <<<"$manifest" | head -1)"
 
 echo
 echo "Orientation and packaging"
