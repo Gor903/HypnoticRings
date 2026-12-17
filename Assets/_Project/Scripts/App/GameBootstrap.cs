@@ -218,19 +218,11 @@ namespace HR.App
                 _juice.Pulse();
                 _haptics.Pass();
                 _ui.SetScore(score);
-                if (_game.Mode == GameMode.Hardcore)
+                var rules = _game.Rules;
+                if (!rules.HintSeen(_settings))
                 {
-                    if (!_settings.hardcoreHintSeen)
-                    {
-                        _settings.hardcoreHintSeen = true;
-                        _ui.ShowHint(false, GameUi.HardcoreHintKey);
-                        Persist();
-                    }
-                }
-                else if (!_settings.hintSeen)
-                {
-                    _settings.hintSeen = true;
-                    _ui.ShowHint(false);
+                    rules.MarkHintSeen(_settings);
+                    _ui.ShowHint(false, rules.HintKey);
                     Persist();
                 }
             };
@@ -241,11 +233,7 @@ namespace HR.App
                 _audio.PlayLose();
             };
 
-            _tunnel.BallTouchedRing += touches =>
-            {
-                if (_game.Mode == GameMode.Hardcore && touches == GameManager.HardcoreTouchAllowance)
-                    _haptics.Pass();
-            };
+            _game.TouchWarned += () => _haptics.Pass();
 
             _game.StateChanged += (from, to) =>
             {
@@ -259,8 +247,6 @@ namespace HR.App
                 if (to == GameState.Paused) _audio.ResetStreak();
                 if (to == GameState.GameOver)
                 {
-                    if (_game.Mode == GameMode.Hardcore && _game.Score > _settings.hardcoreBest)
-                        _settings.hardcoreBest = _game.Score;
                     _audio.PlayLose();
                     _effects.Shake();
                     _effects.Collapse(_tunnel.transform, _ball.transform.position);
@@ -327,20 +313,14 @@ namespace HR.App
             ApplyThemeToEffects();
         }
 
-        public static Theme LookFor(GameMode mode, GameState state, Theme chosen) =>
-            mode == GameMode.Hardcore && GameStateMachine.IsInRun(state) ? Theme.Ember : chosen;
-
         void ApplyModeLook(GameState state)
         {
             if (!GameStateMachine.IsInRun(state) && _game.ScoreKeeper.Best != _settings.bestScore)
                 _game.ScoreKeeper.RestoreBest(_settings.bestScore);
 
-            var wanted = LookFor(_game.Mode, state, _settings.Theme);
+            var wanted = _game.Rules.LookFor(state, _settings.Theme);
             if (_themes.Current != wanted) ApplyLook(wanted);
         }
-
-        int RecordForMode() =>
-            _game.Mode == GameMode.Hardcore ? _settings.hardcoreBest : _settings.bestScore;
 
         void ApplyThemeToEffects()
         {
@@ -353,8 +333,9 @@ namespace HR.App
 
         void StartRun()
         {
-            _game.ScoreKeeper.RestoreBest(RecordForMode());
-            _ui.AwardsThemes = _game.Mode != GameMode.Hardcore;
+            var rules = _game.Rules;
+            _game.ScoreKeeper.RestoreBest(rules.BestIn(_settings));
+            _ui.AwardsThemes = rules.AwardsThemes;
 
             _game.StartRun(seed == 0 ? UnityEngine.Random.Range(1, int.MaxValue) : seed);
             ResetWorld();
@@ -362,9 +343,7 @@ namespace HR.App
             _ui.SetScore(0);
             _ui.RefreshHud();
 
-            bool hardcore = _game.Mode == GameMode.Hardcore;
-            _ui.ShowHint(hardcore ? !_settings.hardcoreHintSeen : !_settings.hintSeen,
-                         hardcore ? GameUi.HardcoreHintKey : GameUi.SwipeHintKey);
+            _ui.ShowHint(!rules.HintSeen(_settings), rules.HintKey);
 
             _ui.Show(_game.State);
         }
@@ -480,7 +459,7 @@ namespace HR.App
         void Persist()
         {
             if (_saves == null || _settings == null) return;
-            if (_game != null && _game.Mode != GameMode.Hardcore) _settings.bestScore = _game.Best;
+            if (_game != null) _game.Rules.RaiseBest(_settings, _game.Score);
             _saves.Save(_settings);
         }
 
