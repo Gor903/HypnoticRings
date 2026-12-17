@@ -70,9 +70,18 @@ release() {
   fi
   ok "MCP bridge removed for this build"
 
+  local ks=/tmp/hr-signing/upload.keystore
+  mkdir -p /tmp/hr-signing
+  cp "$HYPNOTICRINGS_KEYSTORE" "$ks" && chmod 600 "$ks" || { fail "could not copy the upload key into the container"; return 1; }
+  export HYPNOTICRINGS_KEYSTORE="$ks"
+  local p1=empty p2=empty
+  [ -n "${HYPNOTICRINGS_KEYSTORE_PASS:-}" ] && p1=set
+  [ -n "${HYPNOTICRINGS_KEY_PASS:-}" ] && p2=set
+  say "signing: $(stat -c '%s bytes, owner %U, mode %a' "$ks"), keystore password $p1, key password $p2"
+
   "$PROJECT_ROOT/tools/build_android.sh" release || {
     grep -E "\[HypnoticRings\]|error CS|Exception" "$LOG_DIR/build-release.log" | tail -40
-    grep -B12 "Unable to sign" "$LOG_DIR/build-release.log" | grep -v -E "^\s*$|StackTrace|UnityEngine\.(Debug|Logger)" | head -30
+    grep -i -E "keystore|keyalias|signing" "$LOG_DIR/build-release.log" | grep -v -i "pass[a-z]*[:=]" | head -30
     return 1
   }
   "$PROJECT_ROOT/tools/verify_artifact.sh" "$BUILD_DIR/hypnoticrings.aab"
