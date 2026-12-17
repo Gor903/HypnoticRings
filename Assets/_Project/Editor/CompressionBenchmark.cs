@@ -17,7 +17,7 @@ namespace HR.Editor
         const int Rings = 6;
         const int Steps = 2000;
         const float Dt = 1f / 90f;
-        const string ReportPath = "docs/benchmarks/compression-benchmark.md";
+        static string ReportPath => Path.Combine(ArtifactPaths.Benchmarks, "compression-benchmark.md");
 
         struct Result
         {
@@ -58,7 +58,7 @@ namespace HR.Editor
             }
 
             string report = Format(results, settings);
-            Directory.CreateDirectory("docs/benchmarks");
+            Directory.CreateDirectory(ArtifactPaths.Benchmarks);
             File.WriteAllText(ReportPath, report);
             Debug.Log("[HR] compression benchmark\n" + report);
         }

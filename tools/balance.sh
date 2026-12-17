@@ -8,7 +8,7 @@ run_unity balance -nographics -executeMethod HR.Editor.BalanceReport.CIRun
 status=$?
 
 assert_log_clean "$LOG_DIR/balance.log" || status=1
-if [ ! -f "$PROJECT_ROOT/docs/benchmarks/balance-raw.csv" ]; then
+if [ ! -f "$DOCS_DIR/benchmarks/balance-raw.csv" ]; then
   fail "the sweep produced no results"
   status=1
 fi

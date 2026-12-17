@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 # Outputs live outside the project — see HR.Core.ArtifactPaths for why, and for the one
 # answer the shell and the editor tooling share.
 ROOT = os.environ.get("HR_ARTIFACTS") or os.path.join(
-    os.path.expanduser("~"), "Desktop", "game-builds", "HypnoticRings")
+    os.path.expanduser("~"), "Desktop", "games", "game-artifacts", "HypnoticRings")
 ROOT = os.path.join(ROOT, "screenshots")
 
 # Ordered as a player meets them; anything captured but not listed is appended, so a new
