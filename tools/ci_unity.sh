@@ -53,7 +53,11 @@ for attempt in 1 2 3 4 5; do
   say "activation attempt $attempt failed; retrying in $((attempt * 15))s"
   sleep $((attempt * 15))
 done
-[ "$activated" -eq 1 ] || { fail "Unity licence activation failed"; exit 1; }
+if [ "$activated" -ne 1 ]; then
+  fail "Unity licence activation failed"
+  grep -i -E "licen|error|fail|serial|entitlement" "$LOG_DIR/licence.log" 2>/dev/null | tail -20
+  exit 1
+fi
 ok "licence activated"
 trap 'licence -returnlicense >/dev/null 2>&1 && say "licence returned"' EXIT
 
