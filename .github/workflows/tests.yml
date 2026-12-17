@@ -51,7 +51,7 @@ jobs:
           [ "$ENDURANCE" = "true" ] && mode=full
           docker run --rm -v "$PWD:/project" -w /project \
             -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
-            -e UNITY_ROOT=/opt/unity/Editor -e RUN_LIMIT=14400 -e HR_ARTIFACTS=/project/.artifacts/out \
+            -e UNITY_ROOT=/opt/unity/Editor -e UNITY_PATH=/opt/unity/Editor/Unity -e RUN_LIMIT=14400 -e HR_ARTIFACTS=/project/.artifacts/out \
             "$UNITY_IMAGE" tools/ci_unity.sh tests "$mode"
 
       - name: Keep the results

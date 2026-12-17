@@ -55,7 +55,7 @@ jobs:
             -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
             -e HYPNOTICRINGS_KEYSTORE=/signing/upload.keystore \
             -e HYPNOTICRINGS_KEYSTORE_PASS -e HYPNOTICRINGS_KEY_ALIAS -e HYPNOTICRINGS_KEY_PASS \
-            -e UNITY_ROOT=/opt/unity/Editor -e HR_ARTIFACTS=/project/.artifacts/out \
+            -e UNITY_ROOT=/opt/unity/Editor -e UNITY_PATH=/opt/unity/Editor/Unity -e HR_ARTIFACTS=/project/.artifacts/out \
             "$UNITY_IMAGE" tools/ci_unity.sh release
 
       - name: Drop the upload key
