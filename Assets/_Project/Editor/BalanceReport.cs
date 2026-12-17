@@ -14,8 +14,8 @@ namespace HR.Editor
     {
         public const int RunsPerLevel = 5000;
         const int MaxRings = 300;
-        const string RawPath = "docs/benchmarks/balance-raw.csv";
-        const string CurvePath = "docs/benchmarks/balance-curve.csv";
+        static string RawPath => Path.Combine(ArtifactPaths.Benchmarks, "balance-raw.csv");
+        static string CurvePath => Path.Combine(ArtifactPaths.Benchmarks, "balance-curve.csv");
 
         [MenuItem("Hypnotic Rings/Benchmarks/Balance sweep")]
         public static void RunFromMenu() => Run();
@@ -33,7 +33,7 @@ namespace HR.Editor
             var curve = new DifficultyCurve(settings);
             var simulator = new BalanceSimulator(settings, curve);
 
-            Directory.CreateDirectory("docs/benchmarks");
+            Directory.CreateDirectory(ArtifactPaths.Benchmarks);
             WriteCurve(curve, settings);
 
             var ci = CultureInfo.InvariantCulture;

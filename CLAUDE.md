@@ -6,6 +6,9 @@ Unity 6000.6.4f1, Android, портрет, оффлайн, бесплатно, �
 
 ## Что читать первым после потери контекста
 
+Документы живут вне репозитория, в `~/Desktop/games/game-artifacts/HypnoticRings/docs/`;
+ниже `docs/` означает эту папку.
+
 1. этот файл
 2. `docs/PROGRESS.md` — где остановились
 3. `docs/HYPNOTIC_RINGS_GAMEPLAY_AND_VISUALS.md` — что строим сейчас
@@ -35,7 +38,7 @@ tools/screenshots.sh        # все кадры: темы, экраны, ски�
 tools/build_android.sh      # подписанный .aab (нужны переменные окружения)
 tools/verify_artifact.sh    # что в артефакте на самом деле; .aab и .apk
 tools/audit.sh              # TODO / FIXME / Debug.Log / секреты
-python3 docs/publishing/check-listing.py   # пакет для стора против лимитов
+python3 ~/Desktop/games/game-artifacts/HypnoticRings/docs/publishing/check-listing.py   # пакет для стора против лимитов
 ```
 
 Unity **никогда не запускается в фореграунде.** Каждый запуск — в фоне, с
@@ -90,8 +93,8 @@ systemd-run --user --scope -q -p MemoryHigh=8G -p MemoryMax=10G -p CPUQuota=600%
 - Keystore и пароли никогда не попадают в репозиторий: ключ в `~/keystores/`,
   пароли в переменных окружения.
 - **В репозитории нет выходов.** Сборки, снятые кадры и арт для стора живут в
-  `~/Desktop/game-builds/HypnoticRings/{builds,screenshots,store-art}`. В
-  проекте — только то, из чего они делаются: код, тесты, конфиг, тексты.
+  `~/Desktop/games/game-artifacts/HypnoticRings/{builds,screenshots,store-art,docs}`.
+  В проекте — только то, из чего они делаются: код, тесты, конфиг.
   Семьдесят шесть PNG, переписываемых каждой съёмкой, довели `.git` до
   шестидесяти мегабайт ради файлов, восстановимых одной командой за две минуты,
   и утопили диф слайса в двоичном шуме. Путь знает одно место —
@@ -102,7 +105,7 @@ systemd-run --user --scope -q -p MemoryHigh=8G -p MemoryMax=10G -p CPUQuota=600%
 
 ```
 CLAUDE.md
-~/Desktop/game-builds/HypnoticRings/   builds/ screenshots/ store-art/  (вне репозитория)
+~/Desktop/games/game-artifacts/HypnoticRings/   builds/ screenshots/ store-art/ docs/  (вне репозитория)
 
 docs/      HYPNOTIC_RINGS_GAMEPLAY_AND_VISUALS.md  HYPNOTIC_RINGS_HARDCORE_PLAN.md
            CONTRACT.md DECISIONS.md PROGRESS.md BACKLOG.md GAME_DESIGN_SPEC.md

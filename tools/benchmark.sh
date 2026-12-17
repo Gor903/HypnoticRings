@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Phase 1 measurements. Both write markdown into .artifacts/, which is where the numbers
-# quoted in docs/DECISIONS.md come from — so a decision can be rechecked rather than recalled.
+# Phase 1 measurements. Both write markdown into $DOCS_DIR/benchmarks, which is where the numbers
+# quoted in DECISIONS.md come from — so a decision can be rechecked rather than recalled.
 #
 #   tools/benchmark.sh              both
 #   tools/benchmark.sh compression  ring compression strategies
@@ -13,12 +13,12 @@ failed=0
 
 run_one() {
   local name="$1" method="$2" report="$3"
-  rm -f "$PROJECT_ROOT/$report"
+  rm -f "$DOCS_DIR/$report"
   run_unity "bench-$name" -nographics -executeMethod "$method"
   local status=$?
 
   assert_log_clean "$LOG_DIR/bench-$name.log" || status=1
-  if [ ! -f "$PROJECT_ROOT/$report" ]; then
+  if [ ! -f "$DOCS_DIR/$report" ]; then
     fail "$name produced no report at $report"
     status=1
   fi
@@ -26,7 +26,7 @@ run_one() {
   if [ "$status" -eq 0 ]; then
     ok "$name"
     echo
-    cat "$PROJECT_ROOT/$report"
+    cat "$DOCS_DIR/$report"
     echo
   else
     failed=1
@@ -34,11 +34,11 @@ run_one() {
 }
 
 case "$which" in
-  compression) run_one compression HR.Editor.CompressionBenchmark.CIRun docs/benchmarks/compression-benchmark.md ;;
-  rate)        run_one rate HR.Editor.PhysicsRateBenchmark.CIRun docs/benchmarks/physics-rate-benchmark.md ;;
+  compression) run_one compression HR.Editor.CompressionBenchmark.CIRun benchmarks/compression-benchmark.md ;;
+  rate)        run_one rate HR.Editor.PhysicsRateBenchmark.CIRun benchmarks/physics-rate-benchmark.md ;;
   both)
-    run_one compression HR.Editor.CompressionBenchmark.CIRun docs/benchmarks/compression-benchmark.md
-    run_one rate HR.Editor.PhysicsRateBenchmark.CIRun docs/benchmarks/physics-rate-benchmark.md
+    run_one compression HR.Editor.CompressionBenchmark.CIRun benchmarks/compression-benchmark.md
+    run_one rate HR.Editor.PhysicsRateBenchmark.CIRun benchmarks/physics-rate-benchmark.md
     ;;
   *) echo "usage: $0 [compression|rate|both]" >&2; exit 2 ;;
 esac

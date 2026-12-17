@@ -15,7 +15,7 @@ namespace HR.Editor
     public static class PhysicsRateBenchmark
     {
         const float Seconds = 6f;
-        const string ReportPath = "docs/benchmarks/physics-rate-benchmark.md";
+        static string ReportPath => Path.Combine(ArtifactPaths.Benchmarks, "physics-rate-benchmark.md");
 
         struct Result
         {
@@ -58,7 +58,7 @@ namespace HR.Editor
             }
 
             string report = Format(results, settings);
-            Directory.CreateDirectory("docs/benchmarks");
+            Directory.CreateDirectory(ArtifactPaths.Benchmarks);
             File.WriteAllText(ReportPath, report);
             Debug.Log("[HR] physics rate benchmark\n" + report);
         }
