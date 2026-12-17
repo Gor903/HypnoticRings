@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turns the balance sweep's raw results into docs/BALANCE_REPORT.md and its charts.
+"""Turns the balance sweep's raw results into BALANCE_REPORT.md in the artifacts docs folder and its charts.
 
 Separate from the simulation on purpose: the simulation has to be the game's own code,
 and the plotting has to be changeable without re-running the sweep.
@@ -17,11 +17,13 @@ try:
 except ImportError:
     sys.exit("Pillow is required: python3 -m pip install Pillow")
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW = os.path.join(ROOT, "docs/benchmarks/balance-raw.csv")
-CURVE = os.path.join(ROOT, "docs/benchmarks/balance-curve.csv")
-ART = os.path.join(ROOT, "docs/benchmarks")
-REPORT = os.path.join(ROOT, "docs/BALANCE_REPORT.md")
+# Mirrors HR.Core.ArtifactPaths.Docs, the one answer the editor tooling and the shell share.
+DOCS = os.path.join(os.environ.get("HR_ARTIFACTS") or os.path.join(
+    os.path.expanduser("~"), "Desktop", "games", "game-artifacts", "HypnoticRings"), "docs")
+RAW = os.path.join(DOCS, "benchmarks/balance-raw.csv")
+CURVE = os.path.join(DOCS, "benchmarks/balance-curve.csv")
+ART = os.path.join(DOCS, "benchmarks")
+REPORT = os.path.join(DOCS, "BALANCE_REPORT.md")
 
 # Validated with the dataviz palette checker: first three categorical slots, all-pairs,
 # light surface. Worst CVD dE 9.2, worst normal-vision dE 24.0. Aqua sits under 3:1 on
