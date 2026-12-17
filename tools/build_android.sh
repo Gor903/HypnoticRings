@@ -32,7 +32,10 @@ require_signing() {
   fi
 }
 
-"$PROJECT_ROOT/tools/preflight.sh" >/dev/null || { fail "preflight failed; not building"; exit 1; }
+# Preflight judges this desktop (Hub path, cgroups, display); a CI container is checked by ci_unity.sh instead.
+if [ "${CI:-}" != "true" ]; then
+  "$PROJECT_ROOT/tools/preflight.sh" >/dev/null || { fail "preflight failed; not building"; exit 1; }
+fi
 
 case "$mode" in
   dev)
