@@ -80,10 +80,13 @@ release() {
   say "signing: $(stat -c '%s bytes, owner %U, mode %a' "$ks"), keystore password $p1, key password $p2"
 
   "$PROJECT_ROOT/tools/build_android.sh" release || {
-    grep -E "\[HypnoticRings\]|error CS|Exception" "$LOG_DIR/build-release.log" | tail -40
+    grep -E "\[HypnoticRings\]|\[HR\]|error CS|Exception" "$LOG_DIR/build-release.log" | tail -40
+    grep -n -i -E "What went wrong|FAILURE:|BuildFailedException|Gradle build failed|error:|Could not (resolve|find)|> " "$LOG_DIR/build-release.log" \
+      | grep -v -i "pass[a-z]*[:=]" | head -60
     grep -i -E "keystore|keyalias|signing" "$LOG_DIR/build-release.log" | grep -v -i "pass[a-z]*[:=]" | head -30
     return 1
   }
+  grep -i -E "GoogleMobileAds|APPLICATION_ID|androidlib" "$LOG_DIR/build-release.log" | head -30
   "$PROJECT_ROOT/tools/verify_artifact.sh" "$BUILD_DIR/hypnoticrings.aab"
 }
 

@@ -68,8 +68,10 @@ namespace HR.Core
                 ["common.yes"] = "Да",
                 ["common.no"] = "Нет",
                 ["common.back"] = "Назад",
-                ["about.body"] = "Игра не собирает данные, не содержит рекламы и покупок "
-                                 + "и работает без интернета.",
+                ["about.body"] = "Игра работает без интернета. С сетью после проигрыша можно "
+                                 + "посмотреть рекламу и продолжить забег. Покупок нет.",
+                ["set.privacy"] = "Параметры конфиденциальности",
+                ["over.continue"] = "▶ Продолжить · реклама",
                 ["about.privacy"] = "Политика конфиденциальности",
                 ["about.fonts"] = "Шрифты: Unbounded и Manrope (SIL OFL 1.1)",
             };
@@ -125,8 +127,10 @@ namespace HR.Core
                 ["common.yes"] = "Yes",
                 ["common.no"] = "No",
                 ["common.back"] = "Back",
-                ["about.body"] = "This game collects no data, has no ads or purchases, "
-                                 + "and works offline.",
+                ["about.body"] = "The game works offline. With a connection, you can watch "
+                                 + "an ad after losing to continue the run. No purchases.",
+                ["set.privacy"] = "Privacy settings",
+                ["over.continue"] = "▶ Continue · ad",
                 ["about.privacy"] = "Privacy policy",
                 ["about.fonts"] = "Fonts: Unbounded and Manrope (SIL OFL 1.1)",
             };

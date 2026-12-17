@@ -44,6 +44,12 @@ namespace HR.Core
             DisplayedBest = _best;
         }
 
+        public void ResumeRun(int score)
+        {
+            Score = Math.Max(0, score);
+            if (Score > _best) _best = Score;
+        }
+
         public void AddRing() => AddRings(1);
 
         public void AddRings(int count)

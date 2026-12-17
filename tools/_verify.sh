@@ -7,7 +7,7 @@ PACKAGE_ID="com.gor903.hypnoticrings"
 PROJECT_SETUP="$PROJECT_ROOT/Assets/_Project/Editor/ProjectSetup.cs"
 WANT_MIN_SDK=$(grep -oP 'const int MinSdk = \K\d+' "$PROJECT_SETUP" 2>/dev/null)
 WANT_TARGET_SDK=$(grep -oP 'const int TargetSdk = \K\d+' "$PROJECT_SETUP" 2>/dev/null)
-ALLOWED_PERMISSIONS="android.permission.VIBRATE|com\..*DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+ALLOWED_PERMISSIONS="android.permission.(INTERNET|ACCESS_NETWORK_STATE|VIBRATE|WAKE_LOCK|FOREGROUND_SERVICE|ACCESS_ADSERVICES_(ATTRIBUTION|TOPICS))|com\..*DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 problems=0
 
 note()  { printf '  %-44s %s\n' "$1" "$2"; }
@@ -22,12 +22,14 @@ check_sdk() {
 # $1: the manifest text, $2: every declared permission name, one per line.
 check_permissions() {
   local forbidden n unexpected
-  for forbidden in INTERNET ACCESS_NETWORK_STATE AD_ID; do
-    n=$(grep -c "permission.$forbidden" <<<"$1")
+  for forbidden in "permission.AD_ID" "ACCESS_ADSERVICES_AD_ID"; do
+    n=$(grep -c "$forbidden" <<<"$1")
     [ "$n" -eq 0 ] && good "$forbidden absent" "0 occurrences" || bad "$forbidden present" "$n occurrence(s)"
   done
-  n=$(grep -c "permission.VIBRATE" <<<"$1")
-  [ "$n" -ge 1 ] && good "VIBRATE present" "haptics need it (G-09)" || bad "VIBRATE missing" "spec 11.4 needs it"
+  for wanted in INTERNET ACCESS_NETWORK_STATE VIBRATE; do
+    n=$(grep -c "permission.$wanted" <<<"$1")
+    [ "$n" -ge 1 ] && good "$wanted present" "declared" || bad "$wanted missing" "the build needs it"
+  done
 
   unexpected=$(grep -vxE "$ALLOWED_PERMISSIONS" <<<"$2" | grep . || true)
   [ -z "$unexpected" ] && good "nothing rode along" "every permission is one we named" \
@@ -36,6 +38,15 @@ check_permissions() {
   echo
   echo "  every uses-permission line:"
   [ -n "$2" ] && sed 's/^/    /' <<<"$2" || echo "    (none)"
+}
+
+# $1: the AdMob app id read from the manifest.
+check_admob_app_id() {
+  case "$1" in
+    ca-app-pub-*~*) good "AdMob app id" "$1" ;;
+    "")             bad  "AdMob app id missing" "the SDK aborts the app on start" ;;
+    *)              bad  "AdMob app id malformed" "$1" ;;
+  esac
 }
 
 # $1: the native library folders found in the archive, one per line.
