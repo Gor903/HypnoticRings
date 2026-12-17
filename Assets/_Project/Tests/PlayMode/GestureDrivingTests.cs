@@ -68,7 +68,6 @@ namespace HR.Tests.PlayMode
             tunnelGo.transform.SetParent(root.transform, false);
             _tunnel = tunnelGo.AddComponent<TunnelController>();
             _tunnel.Initialise(_config, _ball);
-            _tunnel.AutoStep = false;
             _tunnel.CompressionEnabled = compress;
 
             if (launchSeed != 0)
