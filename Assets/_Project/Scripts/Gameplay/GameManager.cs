@@ -20,7 +20,7 @@ namespace HR.Gameplay
 
         public GameMode Mode { get; set; } = GameMode.Normal;
 
-        public const int HardcoreTouchAllowance = 1;
+        public ModeRules Rules => ModeRules.For(Mode);
 
         public event Action<int> KilledByTouch;
 
@@ -137,22 +137,25 @@ namespace HR.Gameplay
             Scored?.Invoke(_score.Score);
         }
 
-        public const int FreeRingIndex = 0;
+        public event Action TouchWarned;
 
         void OnBallTouchedRing(int touches)
         {
-            if (Mode != GameMode.Hardcore) return;
-
-            var startRing = _tunnel.ResolveBallRing();
-            if (startRing != null && startRing.SpawnIndex == FreeRingIndex) return;
-
-            if (touches == HardcoreTouchAllowance) { _tunnel.SetHotRing(0, true); return; }
-            if (touches < HardcoreTouchAllowance) return;
-            if (!_states.TunnelRuns) return;
-
             var ring = _tunnel.ResolveBallRing();
-            KilledByTouch?.Invoke(ring != null ? ring.SpawnIndex : -1);
-            _states.Fire(GameTrigger.Crushed);
+            int ringIndex = ring != null ? ring.SpawnIndex : -1;
+
+            switch (Rules.Judge(touches, ringIndex))
+            {
+                case TouchOutcome.Warn:
+                    _tunnel.SetHotRing(0, true);
+                    TouchWarned?.Invoke();
+                    return;
+                case TouchOutcome.Kill:
+                    if (!_states.TunnelRuns) return;
+                    KilledByTouch?.Invoke(ringIndex);
+                    _states.Fire(GameTrigger.Crushed);
+                    return;
+            }
         }
 
         void ApplyDifficulty()
