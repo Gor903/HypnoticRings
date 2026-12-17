@@ -22,9 +22,7 @@ check "Pillow (store art generation)"            "python3 -c 'import PIL'"
 # only after the full IL2CPP compile — which costs the entire run.
 echo
 echo "Android SDK"
-target_api=$(grep -oP 'AndroidApiLevel\K\d+|targetSdkVersion = \(AndroidSdkVersions\)\K\d+' \
-             "$PROJECT_ROOT/Assets/_Project/Editor/ProjectSetup.cs" 2>/dev/null | tail -1)
-target_api="${target_api:-36}"
+target_api=$(grep -oP 'const int TargetSdk = \K\d+' "$PROJECT_ROOT/Assets/_Project/Editor/ProjectSetup.cs")
 check "platform android-$target_api installed"   "[ -d '$ANDROID_PLAYER/SDK/platforms/android-$target_api' ]"
 
 echo

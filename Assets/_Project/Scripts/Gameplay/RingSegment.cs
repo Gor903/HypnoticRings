@@ -163,11 +163,6 @@ namespace HR.Gameplay
 
         public MeshRenderer HaloRenderer => _haloRenderer;
 
-        public void SetUniformScale(float scale)
-        {
-            transform.localScale = new Vector3(scale, scale, 1f);
-        }
-
         public Mesh Mesh => _mesh;
         public MeshRenderer Renderer => _renderer;
         public PolygonCollider2D Collider => _collider;

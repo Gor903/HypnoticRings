@@ -16,7 +16,6 @@ LOG_DIR="$PROJECT_ROOT/.logs"
 ARTIFACTS="${HR_ARTIFACTS:-$HOME/Desktop/game-builds/HypnoticRings}"
 BUILD_DIR="$ARTIFACTS/builds"
 SHOTS_DIR="$ARTIFACTS/screenshots"
-STORE_ART_DIR="$ARTIFACTS/store-art"
 mkdir -p "$LOG_DIR"
 
 UNITY_VERSION="${UNITY_VERSION:-6000.6.4f1}"
