@@ -44,8 +44,6 @@ namespace HR.Core
 
         GameState _themeReturn = GameState.Menu;
 
-        public bool IsPlaying => State == GameState.Playing;
-
         public bool TunnelRuns => State == GameState.Playing;
 
         public static bool IsInRun(GameState state) =>

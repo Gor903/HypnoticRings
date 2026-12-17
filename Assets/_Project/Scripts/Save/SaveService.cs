@@ -21,7 +21,6 @@ namespace HR.Save
         public static SaveService Default() =>
             new SaveService(Path.Combine(Application.persistentDataPath, FileName));
 
-        public string FilePath => _path;
         public bool Exists => File.Exists(_path);
 
         public IReadOnlyList<string> LastReport => _report;

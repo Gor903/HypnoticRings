@@ -1104,3 +1104,26 @@ v1, зафиксированный тегом `v1-mvp`.
 - [x] Тесты на CI после удаления: EditMode 316/316, PlayMode 145/148, три
       пропуска — категория `Device`
 - [ ] Артефакт прочитан `verify_artifact.sh`: разрешения — ровно `VIBRATE`
+
+### Чистка: мёртвый код, дубли, лишняя работа в кадре
+
+- [x] Удалены члены без единого вызова: `SaveData.Clone`,
+      `RingSegment.SetUniformScale`, `UiBuilder.AddCard`,
+      `GestureSettings.WithInverted`, `TunnelController.SetHotColour` /
+      `BallsInside` / `Pool` / `Generator`, `InputController.Tracker`,
+      `GameStateMachine.IsPlaying`, `SaveService.FilePath`,
+      `BalanceReport.CIDiagnose` (+ `Probe`/`Trace`), `PackageTool.CIAddMcp` /
+      `CIRemoveMcp` (CI зовёт `RemoveMcp` напрямую)
+- [x] Дубли сведены к одному месту: `DifficultyCurve` → `Easing.SmoothStep`,
+      `RingSegmentation.OpeningFor` → `GapSplit.OpeningFor`,
+      `CentreMarker.Apply` рисует через проверяемый тестом `MixedColour`,
+      `GameUi` — `ThemeApplier.ToColor`, `PaintKeepingAlpha`, `Localise`, `Clicking`
+- [x] Кадр: мерцающая тема больше не сбрасывает кэш цвета всех колец каждый
+      кадр (кэш с эпсилоном сам решает); отсчёт не создаёт строку каждый кадр;
+      счёт — одна строка вместо двух; пул колец прогревается в игре, как в
+      `TunnelFactory`, а не растёт внутри первого забега
+- [x] `tools/_verify.sh`: проверки SDK, закрытого списка разрешений, ABI и
+      подписи — одни на `.aab` и `.apk`; уровни SDK читаются из `ProjectSetup.cs`.
+      `preflight.sh` теперь действительно читает `TargetSdk` (регулярка не
+      совпадала и молча падала на 36). `tools/__pycache__` убран из git
+- [ ] Тесты на CI

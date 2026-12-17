@@ -132,3 +132,6 @@ keystore.properties
 # tool pointed at the old place by accident cannot quietly put nine hundred megabytes back.
 /Build/
 /docs/publishing/art/
+
+__pycache__/
+*.pyc

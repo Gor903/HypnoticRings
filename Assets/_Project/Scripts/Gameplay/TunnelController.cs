@@ -44,8 +44,6 @@ namespace HR.Gameplay
 
         public IReadOnlyList<RingController> Rings => _rings;
         public double LastCompressionSpeed { get; private set; }
-        public RingPool Pool => _pool;
-        public RingGenerator Generator => _generator;
         public int ActiveRingCount => _rings.Count;
 
         readonly bool[] _struck = new bool[MaxBalls];
@@ -75,14 +73,12 @@ namespace HR.Gameplay
             if (colours == null || colours.Count == 0) return;
             if (_ringColours.Length != colours.Count) _ringColours = new Color[colours.Count];
             for (int i = 0; i < colours.Count; i++) _ringColours[i] = colours[i];
-            ForceReshade();
+            ApplyShading(ResolveBallRing());
         }
 
-        Color _hotColour = new Color(1f, 0.231f, 0.188f);
+        readonly Color _hotColour = new Color(1f, 0.231f, 0.188f);
 
         public const float HotMix = 0.7f;
-
-        public void SetHotColour(Color colour) { _hotColour = colour; ForceReshade(); }
 
         public void SetHotRing(int ballSlot, bool hot)
         {
@@ -602,14 +598,6 @@ namespace HR.Gameplay
             if (innermost == null) return null;
             return TunnelMath.HasReachedRed(innermost.Radius, _settings.Thickness, _settings.RedRadius)
                 ? innermost : null;
-        }
-
-        public int BallsInside(RingController ring)
-        {
-            int n = 0;
-            for (int b = 0; b < _ballCount; b++)
-                if (ReferenceEquals(ResolveRingFor(_balls[b]), ring)) n++;
-            return n;
         }
     }
 }

@@ -174,12 +174,10 @@ namespace HR.Core
                 var from = _anchors[i - 1];
                 var to = _anchors[i];
                 double t = (double)(rings - from.Rings) / (to.Rings - from.Rings);
-                return field(from) + (field(to) - field(from)) * SmoothStep(t);
+                return field(from) + (field(to) - field(from)) * Easing.SmoothStep(t);
             }
 
             return field(_anchors[_anchors.Length - 1]);
         }
-
-        static double SmoothStep(double t) => t * t * (3.0 - 2.0 * t);
     }
 }
