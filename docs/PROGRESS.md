@@ -1126,4 +1126,14 @@ v1, зафиксированный тегом `v1-mvp`.
       подписи — одни на `.aab` и `.apk`; уровни SDK читаются из `ProjectSetup.cs`.
       `preflight.sh` теперь действительно читает `TargetSdk` (регулярка не
       совпадала и молча падала на 36). `tools/__pycache__` убран из git
-- [ ] Тесты на CI
+- [x] Тесты на CI: EditMode 316/316, PlayMode 145/148 (три пропуска — `Device`), PR 4
+
+### Чистка архитектуры (D-143)
+
+- [x] Один водитель туннеля: `AutoStep` и `TunnelController.FixedUpdate` сняты
+- [x] `ModeRules` — все отличия хардкора в одном объекте, `ModeRulesTests`
+- [x] `ThemeCatalog` — одна таблица тем вместо четырёх switch, `ThemeCatalogTests`
+- [x] Один шарик в туннеле: массивы на один слот и `IsOwnedByAnother` сняты
+- [x] Тест отсчёта ждёт шаги физики, а не кадры (падал при быстрых кадрах)
+- [x] Тесты на CI по слайсам: PR 5, PR 6 (EditMode 323/323), PR 7 (EditMode 327/327),
+      везде PlayMode 145/148, три пропуска — `Device`

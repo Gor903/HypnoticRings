@@ -147,7 +147,7 @@ namespace HR.Gameplay
             switch (Rules.Judge(touches, ringIndex))
             {
                 case TouchOutcome.Warn:
-                    _tunnel.SetHotRing(0, true);
+                    _tunnel.SetHotRing(true);
                     TouchWarned?.Invoke();
                     return;
                 case TouchOutcome.Kill:
