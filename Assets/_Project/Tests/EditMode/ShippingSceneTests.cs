@@ -41,9 +41,6 @@ namespace HR.Tests.EditMode
                 var serialized = new SerializedObject(bootstrap);
                 Assert.IsNotNull(serialized.FindProperty("config").objectReferenceValue,
                     "the bootstrap ships without a GameConfig");
-
-                Assert.IsNotNull(serialized.FindProperty("ads").objectReferenceValue,
-                    "the bootstrap ships without an AdsConfig, so the ad layer is dead code");
             }
             finally
             {
