@@ -73,7 +73,7 @@ namespace HR.UI
 
             _pauseFill = pause.targetGraphic as Image;
 
-            _hintLabel = UiBuilder.CreateLabel("Hint", screen, Strings.Get(SwipeHintKey), UiBuilder.BodySize);
+            _hintLabel = UiBuilder.CreateLabel("Hint", screen, Strings.Get(ModeRules.Normal.HintKey), UiBuilder.BodySize);
             var hintRect = (RectTransform)_hintLabel.transform;
             hintRect.anchorMin = new Vector2(0f, 0f);
             hintRect.anchorMax = new Vector2(1f, 0f);
