@@ -232,7 +232,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: HR.App::HR.App.GameBootstrap
   config: {fileID: 11400000, guid: e35126135d559cd13b0543136aaf11d6, type: 2}
-  ads: {fileID: 11400000, guid: be9cdf04bf12c56ddb9f641da759d7a5, type: 2}
   audioBank: {fileID: 11400000, guid: c5cf37a37d73eb38e9a226ac9b462f22, type: 2}
   seed: 0
 --- !u!4 &1409375778

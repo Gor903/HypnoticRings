@@ -164,20 +164,5 @@ namespace HR.Tests.EditMode
             Assert.AreEqual(CountdownPhase.Dissolving, clock.Phase);
             Assert.AreEqual(0.0, clock.DigitAge, 1e-9);
         }
-
-        [Test]
-        public void A_run_allows_exactly_one_continue()
-        {
-            var snapshot = new RunSnapshot(47, GameMode.Hardcore, 5.0, 0.45, 0);
-            Assert.IsTrue(snapshot.CanContinue);
-
-            var spent = snapshot.Spent();
-            Assert.IsFalse(spent.CanContinue, "a second continue in one run is not allowed");
-
-            Assert.AreEqual(47, spent.Score, "a continue keeps the score the run died with");
-            Assert.AreEqual(GameMode.Hardcore, spent.Mode);
-            Assert.AreEqual(5.0, spent.Step, 1e-9, "a continue keeps the tempo");
-            Assert.AreEqual(0.45, spent.CompressionSpeed, 1e-9);
-        }
     }
 }

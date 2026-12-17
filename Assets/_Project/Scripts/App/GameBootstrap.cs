@@ -1,4 +1,3 @@
-using HR.Ads;
 using HR.Audio;
 using HR.Core;
 using HR.Gameplay;
@@ -14,7 +13,6 @@ namespace HR.App
     public sealed class GameBootstrap : MonoBehaviour
     {
         [SerializeField] GameConfig config;
-        [SerializeField] AdsConfig ads;
         [SerializeField] AudioBank audioBank;
         [SerializeField] int seed;
 
@@ -41,11 +39,6 @@ namespace HR.App
         public TunnelController Tunnel => _tunnel;
         public BallController Ball => _ball;
 
-        IAdService _ads = new NullAdService();
-
-        public IAdService Ads => _ads;
-
-        public void UseAdService(IAdService service) => _ads = service ?? new NullAdService();
         public InputController Input => _input;
         public ThemeApplier Themes => _themes;
         public SaveData Settings => _settings;
@@ -163,13 +156,11 @@ namespace HR.App
             _back.Pressed += SystemBack;
 
             Wire();
-            WireReward();
             _themes.Apply(_settings.Theme);
             _ui.ApplyTheme(_themes.Palette);
             ApplyThemeToEffects();
             _ui.Show(GameState.Menu);
             ShowWorld(GameState.Menu);
-            StartAds();
         }
 
         void ApplyFraming()
@@ -262,10 +253,8 @@ namespace HR.App
                 ApplyModeLook(to);
                 _ui.Show(to);
                 ShowWorld(to);
-                ShowAds(to);
 
                 if (to == GameState.Countdown) BeginCountdown();
-                if (to == GameState.GameOver) _unlockedThisRun = UnlockedThisRun();
                 if (from == GameState.Countdown) _tunnel.EndCountdown(dissolve: false);
 
                 if (to == GameState.Paused) _audio.ResetStreak();
@@ -282,135 +271,6 @@ namespace HR.App
 
                 if (to == GameState.Countdown || to == GameState.Menu) _juice.Fade(toClear: true);
             };
-        }
-
-        void StartAds()
-        {
-            if (ads == null || !ads.Ready) return;
-            if (Application.platform != RuntimePlatform.Android) return;
-            if (!(_ads is NullAdService)) return;
-
-            var service = new GoogleAdService(ads);
-            _ads = service;
-            WireAdEvents();
-            service.Initialise(() =>
-            {
-                _ui.ShowPrivacyLink(_ads.PrivacyOptionsRequired);
-                ShowAds(_game != null ? _game.State : GameState.Menu);
-            });
-        }
-
-        void ShowAds(GameState state)
-        {
-            bool resting = state == GameState.Paused || state == GameState.GameOver;
-            bool allowed = resting && ads != null;
-
-            bool banner = allowed && (state == GameState.Paused
-                                      ? ads.bannerOnPause : ads.bannerOnGameOver);
-            bool mrec = allowed && (state == GameState.Paused
-                                    ? ads.mrecOnPause : ads.mrecOnGameOver);
-
-            _ads.ShowBanner(banner);
-            _ads.ShowMrec(mrec);
-
-            if (!resting) return;
-
-            float factor = _ui.Canvas != null ? _ui.Canvas.scaleFactor : 1f;
-            var insets = _ads.GetInsetsInCanvasUnits(factor);
-            if (!banner) insets = new AdInsets(0.0, insets.MrecHeight);
-            if (!mrec) insets = new AdInsets(insets.BannerHeight, 0.0);
-
-            var screen = state == GameState.Paused ? AdScreen.Paused : AdScreen.GameOver;
-            bool reward = state == GameState.GameOver && RewardAllowed();
-
-            _ui.ShowRewardButton(reward);
-            var plan = _ui.ApplyAdLayout(screen, insets, reward, _unlockedThisRun, allowed);
-
-            if (plan.ShowsMrec || plan.ShowsBanner) PlaceSlots(plan, insets, factor);
-        }
-
-        RunSnapshot _snapshot;
-        bool _adOpen;
-        bool _rewardEarned;
-
-        public bool AdOpen => _adOpen;
-        float _timeBeforeAd;
-
-        void WireReward()
-        {
-            _ui.RewardPressed += () =>
-            {
-                if (!RewardAllowed()) return;
-
-                _rewardEarned = false;
-                _timeBeforeAd = Time.timeScale;
-
-                if (!_ads.TryShowRewarded()) { _ui.ShowRewardButton(false); return; }
-
-                _snapshot = _game.Snapshot(_continuesUsed);
-                _adOpen = true;
-                Time.timeScale = 0f;
-                AudioListener.pause = true;
-            };
-
-            _ui.PrivacyPressed += () => _ads.OpenPrivacyOptions();
-
-            WireAdEvents();
-        }
-
-        void WireAdEvents()
-        {
-            _ads.RewardedEarned += () => _rewardEarned = true;
-
-            _ads.RewardedClosed += () =>
-            {
-                _adOpen = false;
-                Time.timeScale = _timeBeforeAd > 0f ? _timeBeforeAd : 1f;
-                AudioListener.pause = false;
-
-                if (!_rewardEarned) { _ui.ShowRewardButton(false); return; }
-
-                _rewardEarned = false;
-                _continuesUsed++;
-                ContinueRun(_snapshot);
-            };
-        }
-
-        bool UnlockedThisRun()
-        {
-            if (_game.Mode == GameMode.Hardcore) return false;
-
-            foreach (var theme in ThemePalette.All)
-                if (_game.ScoreKeeper.UnlockedThisRun(theme)) return true;
-
-            return false;
-        }
-
-        bool RewardAllowed() =>
-            ads != null && ads.rewardedContinue && _ads.RewardedReady
-            && _continuesUsed < ads.maxContinuesPerRun;
-
-        int _continuesUsed;
-        bool _unlockedThisRun;
-
-        void PlaceSlots(in AdLayoutPlan plan, in AdInsets insets, float factor)
-        {
-            if (!(_ads is GoogleAdService google)) return;
-
-            double scale = google.DeviceScale;
-            var safe = Screen.safeArea;
-            double safeTop = Screen.height - (safe.y + safe.height);
-
-            google.Place(AdSlot.Banner, 0,
-                         AdPlacement.BannerTopDp(Screen.height, safe.y,
-                                                 insets.BannerHeight * factor, scale));
-
-            if (!plan.ShowsMrec) return;
-
-            google.Place(AdSlot.Mrec,
-                         AdPlacement.CentreDp(GoogleAdService.MrecWidthDp, Screen.width, scale),
-                         AdPlacement.SlotTopDp(plan.TopBlock + plan.Flex + AdLayout.AdLabelBand,
-                                               factor, safeTop, scale));
         }
 
         void ShowWorld(GameState state)
@@ -495,8 +355,6 @@ namespace HR.App
         void StartRun()
         {
             _game.ScoreKeeper.RestoreBest(RecordForMode());
-            _continuesUsed = 0;
-            _unlockedThisRun = false;
             _ui.AwardsThemes = _game.Mode != GameMode.Hardcore;
 
             _game.StartRun(seed == 0 ? UnityEngine.Random.Range(1, int.MaxValue) : seed);
@@ -510,17 +368,6 @@ namespace HR.App
                          hardcore ? GameUi.HardcoreHintKey : GameUi.SwipeHintKey);
 
             _ui.Show(_game.State);
-        }
-
-        public bool ContinueRun(in RunSnapshot snapshot)
-        {
-            if (_game == null || !_game.Continue(snapshot)) return false;
-
-            ResetWorld();
-
-            _ui.SetScore(_game.Score);
-            _ui.RefreshHud();
-            return true;
         }
 
         void ResetWorld()
@@ -585,8 +432,6 @@ namespace HR.App
                 _effects.Tick(Time.deltaTime);
             }
 
-            _ads.Tick(Time.unscaledDeltaTime);
-
             if (_effects.Enabled) _themes.Tick(Time.deltaTime);
 
             if (_game.State == GameState.Menu && _effects.Enabled)
@@ -603,7 +448,7 @@ namespace HR.App
 
         public void SystemBack()
         {
-            if (_game == null || _adOpen || Time.frameCount == _lastBackFrame) return;
+            if (_game == null || Time.frameCount == _lastBackFrame) return;
             _lastBackFrame = Time.frameCount;
 
             if (_game.State == GameState.Menu) Application.Quit();

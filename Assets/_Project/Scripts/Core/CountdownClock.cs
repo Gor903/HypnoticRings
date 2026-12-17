@@ -72,30 +72,4 @@ namespace HR.Core
             return 1.0 + (BeatPeak - 1.0) * Easing.Fade(digitAge / BeatSeconds);
         }
     }
-
-    public readonly struct RunSnapshot
-    {
-        public readonly int Score;
-        public readonly GameMode Mode;
-        public readonly double Step;
-        public readonly double CompressionSpeed;
-        public readonly int ContinuesUsed;
-
-        public RunSnapshot(int score, GameMode mode, double step, double compressionSpeed,
-                           int continuesUsed)
-        {
-            Score = score;
-            Mode = mode;
-            Step = step;
-            CompressionSpeed = compressionSpeed;
-            ContinuesUsed = continuesUsed;
-        }
-
-        public const int ContinuesPerRun = 1;
-
-        public bool CanContinue => ContinuesUsed < ContinuesPerRun;
-
-        public RunSnapshot Spent() =>
-            new RunSnapshot(Score, Mode, Step, CompressionSpeed, ContinuesUsed + 1);
-    }
 }
