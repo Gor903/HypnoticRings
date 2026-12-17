@@ -66,6 +66,14 @@ namespace HR.Tests.PlayMode
             }
         }
 
+        [Test]
+        public void The_display_font_carries_the_play_triangle()
+        {
+            var display = UiFonts.For(FontRole.Display);
+            Assert.IsTrue(display.HasCharacter('▶'),
+                "the continue button is a Display label and needs its own triangle");
+        }
+
         const float ColumnWidth = 814f;
 
         const float CardWidth = 750f;
@@ -76,6 +84,8 @@ namespace HR.Tests.PlayMode
 
         static readonly (string Text, int Size, FontRole Role, float Width)[] Longest =
         {
+            ("Параметры конфиденциальности", UiBuilder.BodySize, FontRole.Text, SettingsRowWidth),
+            ("Privacy settings", UiBuilder.BodySize, FontRole.Text, SettingsRowWidth),
             ("Чувствительность", UiBuilder.BodySize, FontRole.Text, SettingsRowWidth),
             ("Инверсия вращения", UiBuilder.BodySize, FontRole.Text, SettingsRowWidth),
             ("Рекорд в обычной игре 30", UiBuilder.BodySize, FontRole.Text, ColumnWidth),
@@ -83,6 +93,7 @@ namespace HR.Tests.PlayMode
              ColumnWidth),
             ("Each ring may be touched only once", UiBuilder.BodySize, FontRole.Text, ColumnWidth),
             ("Открыта тема «Ретро ЭЛТ»", UiBuilder.BodySize, FontRole.Text, CardWidth),
+            ("▶ Продолжить · реклама", UiBuilder.ButtonSize, FontRole.Display, CardWidth),
             ("Сбросить прогресс", UiBuilder.ButtonSize, FontRole.Display, CardWidth),
             ("Продолжить", UiBuilder.ButtonSize, FontRole.Display, CardWidth),
             ("ХАРДКОР", UiBuilder.ButtonSize, FontRole.Display, ColumnWidth),

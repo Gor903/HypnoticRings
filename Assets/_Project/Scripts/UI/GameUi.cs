@@ -21,6 +21,8 @@ namespace HR.UI
         public event Action AboutPressed;
         public event Action BackPressed;
         public event Action ResetProgressConfirmed;
+        public event Action RewardPressed;
+        public event Action PrivacyPressed;
         public event Action<Theme> ThemeChosen;
         public event Action SettingsChanged;
 
@@ -58,6 +60,8 @@ namespace HR.UI
         Text _hudBestLabel;
         Text _menuBestLabel;
         Text _overUnlockLabel;
+        Button _overRewardButton;
+        Button _privacyLink;
         Text _hintLabel;
         Text _countdownLabel;
         Text _pauseScoreLabel;
@@ -180,6 +184,20 @@ namespace HR.UI
             var text = score.ToString();
             if (_scoreLabel != null) _scoreLabel.text = text;
             if (_pauseScoreLabel != null) _pauseScoreLabel.text = text;
+        }
+
+        public Button RewardButton => _overRewardButton;
+
+        public Button PrivacyLink => _privacyLink;
+
+        public void ShowRewardButton(bool visible)
+        {
+            if (_overRewardButton != null) _overRewardButton.gameObject.SetActive(visible);
+        }
+
+        public void ShowPrivacyLink(bool visible)
+        {
+            if (_privacyLink != null) _privacyLink.gameObject.SetActive(visible);
         }
 
         public Text CountdownLabel => _countdownLabel;
