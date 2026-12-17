@@ -18,24 +18,9 @@ namespace HR.Core
 
     public sealed class ScoreKeeper
     {
-        public const int NeverByScore = int.MaxValue;
+        public const int NeverByScore = ThemeCatalog.NeverByScore;
 
-        public static int RequiredBestFor(Theme theme)
-        {
-            switch (theme)
-            {
-                case Theme.MinimalLight:
-                case Theme.MinimalDark:
-                case Theme.Neon: return 0;
-                case Theme.Deco: return 25;
-                case Theme.Sumie: return 50;
-                case Theme.Ocean: return 75;
-                case Theme.Bauhaus: return 100;
-                case Theme.Crt: return 150;
-                case Theme.Ember: return NeverByScore;
-                default: throw new ArgumentOutOfRangeException(nameof(theme));
-            }
-        }
+        public static int RequiredBestFor(Theme theme) => ThemeCatalog.Get(theme).UnlockBest;
 
         int _best;
 

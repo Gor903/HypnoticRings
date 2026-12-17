@@ -91,26 +91,9 @@ namespace HR.Core
 
         public const double WashCoverage = 0.02;
 
-        public static BackdropElement[] For(Theme theme)
-        {
-            switch (theme)
-            {
-                case Theme.MinimalLight:
-                case Theme.MinimalDark: return Array.Empty<BackdropElement>();
+        public static BackdropElement[] For(Theme theme) => ThemeCatalog.Get(theme).Backdrop();
 
-                case Theme.Neon: return NeonCosmos();
-                case Theme.Deco: return ArtDeco();
-                case Theme.Sumie: return SumiE();
-                case Theme.Ocean: return DeepOcean();
-                case Theme.Bauhaus: return BauhausShapes();
-                case Theme.Crt: return RetroCrt();
-                case Theme.Ember: return EmberSparks();
-
-                default: throw new ArgumentOutOfRangeException(nameof(theme));
-            }
-        }
-
-        static BackdropElement[] NeonCosmos()
+        internal static BackdropElement[] NeonCosmos()
         {
             var random = new Random(9041);
             var parts = new List<BackdropElement>
@@ -136,7 +119,7 @@ namespace HR.Core
             return parts.ToArray();
         }
 
-        static BackdropElement[] ArtDeco()
+        internal static BackdropElement[] ArtDeco()
         {
             var gold = Rgb.Parse("#D9B25F");
             var parts = new List<BackdropElement>();
@@ -149,7 +132,7 @@ namespace HR.Core
             return parts.ToArray();
         }
 
-        static BackdropElement[] SumiE()
+        internal static BackdropElement[] SumiE()
         {
             var random = new Random(5157);
             var parts = new List<BackdropElement>
@@ -174,7 +157,7 @@ namespace HR.Core
             return parts.ToArray();
         }
 
-        static BackdropElement[] DeepOcean()
+        internal static BackdropElement[] DeepOcean()
         {
             var random = new Random(3188);
             var shaft = Rgb.Parse("#5AB8FF");
@@ -201,7 +184,7 @@ namespace HR.Core
             return parts.ToArray();
         }
 
-        static BackdropElement[] BauhausShapes() => new[]
+        internal static BackdropElement[] BauhausShapes() => new[]
         {
             new BackdropElement(BackdropShape.Disc, 0.19, -0.33, 0.16,
                 Rgb.Parse("#F2B705"), 0.55),
@@ -209,7 +192,7 @@ namespace HR.Core
                 Rgb.Parse("#1E40AF"), 0.15),
         };
 
-        static BackdropElement[] RetroCrt()
+        internal static BackdropElement[] RetroCrt()
         {
             var phosphor = Rgb.Parse("#4DFF7A");
             var parts = new List<BackdropElement>();
@@ -222,7 +205,7 @@ namespace HR.Core
             return parts.ToArray();
         }
 
-        static BackdropElement[] EmberSparks()
+        internal static BackdropElement[] EmberSparks()
         {
             var random = new Random(7714);
             var spark = Rgb.Parse("#FFB02E");
