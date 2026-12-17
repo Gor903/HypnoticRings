@@ -107,7 +107,7 @@ namespace HR.Tests.PlayMode
             PressPlay();
             yield return null;
 
-            var ball = _boot.Tunnel.BallAt(0);
+            var ball = _boot.Tunnel.Ball;
             Assert.IsNotNull(ball);
 
             _boot.Game.Pause();
@@ -127,7 +127,7 @@ namespace HR.Tests.PlayMode
             PressPlay();
             yield return null;
 
-            var ball = _boot.Tunnel.BallAt(0);
+            var ball = _boot.Tunnel.Ball;
             for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
 
             Vector2 flying = ball.Body.linearVelocity;
@@ -160,7 +160,7 @@ namespace HR.Tests.PlayMode
 
             Assert.IsFalse(_boot.Tunnel.gameObject.activeInHierarchy,
                 "the tunnel is still on screen behind the pause card");
-            Assert.IsFalse(_boot.Tunnel.BallAt(0).gameObject.activeInHierarchy,
+            Assert.IsFalse(_boot.Tunnel.Ball.gameObject.activeInHierarchy,
                 "the ball is left hanging on an otherwise empty screen");
 
             _boot.Game.Resume();
@@ -168,7 +168,7 @@ namespace HR.Tests.PlayMode
             yield return null;
 
             Assert.IsTrue(_boot.Tunnel.gameObject.activeInHierarchy, "the tunnel never came back");
-            Assert.IsTrue(_boot.Tunnel.BallAt(0).gameObject.activeInHierarchy, "the ball never came back");
+            Assert.IsTrue(_boot.Tunnel.Ball.gameObject.activeInHierarchy, "the ball never came back");
         }
     }
 }

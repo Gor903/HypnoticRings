@@ -100,10 +100,10 @@ namespace HR.Tests.PlayMode
             _tunnel.Step(Dt);
             yield return null;
 
-            Assert.AreEqual(1, _tunnel.TouchesOn(0), "the touch was not counted at all");
+            Assert.AreEqual(1, _tunnel.Touches, "the touch was not counted at all");
 
             _tunnel.BeginRun(seed: 9);
-            Assert.AreEqual(0, _tunnel.TouchesOn(0),
+            Assert.AreEqual(0, _tunnel.Touches,
                 "the new run started with the last run's touches against it");
         }
 
