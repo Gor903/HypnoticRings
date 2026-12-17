@@ -24,6 +24,9 @@ env:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    concurrency:
+      group: unity-licence
+      cancel-in-progress: false
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v7

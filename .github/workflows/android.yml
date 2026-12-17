@@ -2,6 +2,8 @@ name: android release bundle
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ci-github-actions]
 
 concurrency:
   group: android-release
@@ -16,6 +18,9 @@ env:
 jobs:
   aab:
     runs-on: ubuntu-latest
+    concurrency:
+      group: unity-licence
+      cancel-in-progress: false
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
