@@ -7,16 +7,14 @@ Everything below was read out of the source, not out of the design docs.
 Where the design docs disagree with the code, the code is what ships — those
 mismatches are listed at the end.
 
-> **Planned changes (not in the code yet):** §5.7 ads, §5.8 run-start countdown,
+> **Planned changes (not in the code yet):** §5.8 run-start countdown,
 > the *planned* notes in §5.3, §5.4 and §5.6, the *planned* rows in §7.6, §12 and §13,
 > and the sections marked *planned* — §15.0, §15.2, §15.2a, §15.3, §15.4, §15.6,
 > §15.7, §17. Everything else is the shipped state of commit `0c364af`.
 >
-> **Revision 2 (5 Nov 2026):** reconciled with `HypnoticRings-Ads-Backend-Plan.md`.
-> Pause / Game over re-budgeted (the Pause arithmetic was 16 units over), «Реклама»
-> labels, ad ↔ card gaps raised to 64, load-state fallbacks, privacy-options row,
-> About text, UMP consent step. **Read §5.7 first — it is the single source of truth
-> for ad layout; §15.3 / §15.4 are its drawings.**
+> **Revision 4 (17 Dec 2026):** ads removed from the project entirely — no SDK, no banner,
+> no MREC, no rewarded continue, no consent or privacy-options row. Pause and Game over
+> keep the layout they always had without an ad: score and record inside the Game over card.
 >
 > **Revision 3 (5 Nov 2026):** new visual identity — one font pair, a new set of seven carousel
 > themes (Minimal light/dark as one theme, Neon cosmos, Art deco, Sumi-e ink, Deep ocean, Bauhaus,
@@ -85,7 +83,7 @@ font fallback.
 | Button label | `ButtonSize` | **52** | 76 |
 | Body / row label / hint / lock line | `BodySize` | **44** | 64 |
 
-> **Planned:** two fonts replace `LegacyRuntime.ttf` — **Unbounded Bold** for score, titles, buttons and the countdown digit; **Manrope Medium** for body text, hints, labels and the ad label. Sizes and label bands in this table stay as they are; labels switch to best-fit so the wider font never changes the layout. See §18.2.
+> **Planned:** two fonts replace `LegacyRuntime.ttf` — **Unbounded Bold** for score, titles, buttons and the countdown digit; **Manrope Medium** for body text, hints and labels. Sizes and label bands in this table stay as they are; labels switch to best-fit so the wider font never changes the layout. See §18.2.
 
 Defaults on every label: wrap horizontally, overflow vertically, colour white
 before theming, `raycastTarget = false`, alignment `MiddleCenter` unless stated.
@@ -173,7 +171,7 @@ returns (persisted as `hintSeen` / `hardcoreHintSeen`).
 
 ### 5.3 Pause (`GameState.Paused`)
 
-> **Planned:** the black 0.40 scrim becomes an opaque theme plate, the screen draws its own score, and a MREC + banner appear — see §5.7 and §15.3. The text below is the shipped state.
+> **Planned:** the black 0.40 scrim becomes an opaque theme plate and the screen draws its own score — see §15.3. The text below is the shipped state.
 
 Frozen scene under a **flat black scrim at alpha 0.40** (this dim is *not*
 themed). The HUD score stays visible underneath. Card anchored to the bottom,
@@ -183,7 +181,7 @@ themed). The HUD score stays visible underneath. Card anchored to the bottom,
 
 ### 5.4 Game over (`GameState.GameOver`)
 
-> **Planned:** opaque plate, score and record move out of the card, MREC + banner + a rewarded-continue button appear — see §5.7 and §15.4. The text below is the shipped state.
+> **Planned:** opaque plate — see §15.4. The text below is the shipped state.
 
 Same black 0.40 scrim, same card:
 
@@ -245,14 +243,6 @@ scroll sensitivity 40). Rows top to bottom:
 12. Row: `Об игре` \| `Сбросить прогресс` — transparent link buttons, label 44
 13. `Назад`
 
-> **Planned (ads / consent):** a new row **`Параметры конфиденциальности` / `Privacy settings`**
-> (`set.privacy`) — a *link* button (transparent fill, label 44), height 150, full row width,
-> placed **between spacer 11 and the `Об игре | Сбросить прогресс` row**. It exists only when
-> the UMP SDK reports `PrivacyOptionsRequirementStatus == Required`; otherwise it is not built
-> into the layout at all (no gap left behind). Tap → `ShowPrivacyOptionsForm()`. Content height
-> becomes 1879 → **2045** when the row is present (it scrolls even on 9:16); unchanged otherwise.
-> The `Об игре` text also changes — see §12 and §15.7.
-
 **Reset confirm** — full-screen plate at alpha **0.97**: the question
 "Сбросить рекорд и настройки?" (44) then `Нет` then `Да`. `Нет` is listed
 first deliberately.
@@ -261,101 +251,9 @@ first deliberately.
 `Application.version` (44), body text in a forced **340**-tall band, privacy
 policy line, `Назад`.
 
-### 5.7 Ads (planned)
-
-Not in the code yet. Ads are **native views drawn over the Canvas** (never inside it).
-Their real size comes from the SDK in pixels and is converted with
-`units = px / canvas.scaleFactor`. At a 1080-px-wide screen (`scaleFactor` = 1) a
-320 × 50 dp banner is 960 × 150 units and a 300 × 250 dp MREC is 900 × 750 units;
-on other screens the numbers differ (a 20:9 phone has `scaleFactor` ≈ 1.12), so **every
-height below that mentions an ad is a reference-screen figure — the layout is computed
-from the real heights**.
-
-| Slot | dp | Units (reference) | Shown in |
-|---|---|---|---|
-| Banner | 320 × 50, **fixed `AdSize.Banner`** (never adaptive) | 960 × 150 | **Paused, GameOver only** |
-| MREC | 300 × 250 | 900 × 750, centred horizontally | Paused, GameOver |
-| Rewarded | full screen | — | started from GameOver |
-
-#### Rules
-
-- **No ads while a run is live** (Countdown, Playing): AdMob discourages banners on a gameplay
-  screen with continuous input, and a swipe that starts on a native view is swallowed.
-  Menu, Themes, Settings never show ads either.
-- **Gap between an ad and the card plate: 64** (`AdGap`) on both sides (MREC → card, card → banner).
-  The nearest *button* is further still: 72 on Game over (card pad 8), 88+ on Pause.
-  **Hard floor 48** (`AdGapMin`) — gaps shrink to it before the MREC is dropped (see *Squeeze order*).
-- **Every ad slot carries a `Реклама` / `Ad` label** (`ad.label`, size 28 = `AdLabelSize`,
-  band `ceil(28 × 1.45)` = **41**, ink colour at **α 0.6**, `MiddleLeft`, aligned to the **left
-  edge of its ad**, `raycastTarget = false`). It sits **in the gap directly above the slot,
-  touching the slot's top edge but never covering a single ad pixel**. No wording that invites
-  a tap. The MREC label sits between the score block and the MREC; the banner label sits inside
-  the 64-unit gap above the banner (it takes the lower 41 of that gap). The rewarded ad is
-  full-screen and has no label of ours.
-- **Pause and Game over plates are opaque** (theme background, alpha 1.0), not a black scrim
-  over the frozen scene.
-- **Banner position:** place it by explicit coordinates from the **bottom of the safe area**,
-  *not* with `AdPosition.Bottom` (which hugs the physical screen edge, under the gesture bar).
-  The layout frames in §15.3 / §15.4 are the safe area, so the banner is its last 150 units.
-- **Rewarded continue:** one per run, normal and hardcore alike. The button is hidden when no ad
-  is loaded or the continue was already used. On reward the run resumes with the **same score and
-  the same tempo**, through the countdown in §5.8.
-- **Layout is decided once, when the screen is shown.** A slot that is not loaded at that moment is
-  treated as absent for this showing; a late load is ignored until the next showing (no layout
-  jump under the player's finger).
-- The Curtain fade does not dim native ads. The banner and MREC appear **after** the Curtain
-  fade-in ends (0.35 s) and are hidden at the **start** of the fade-out.
-- `about.body` currently says the game has no ads and works offline — it must be rewritten
-  (§12), the privacy policy updated, and the UMP consent form added (§15.0, §17).
-
-#### Planned tokens
-
-| Token | Value | Meaning |
-|---|---|---|
-| `AdGap` | **64** | card-plate edge ↔ ad edge (target) |
-| `AdGapMin` | **48** | hard floor, used only while squeezing |
-| `AdLabelSize` | **28** (band 41) | `Реклама` label |
-| `AdScoreBand` | **200** | forced height of the score label on Pause / Game over (natural 232; precedent: the 130-unit forced title band). Size stays 160; the text overflows vertically as always |
-| Pause card padding | **24 / 24** (T/B) | was 48 / 48 |
-| Game over card padding / spacing | **8 / 8**, spacing **16** | was spacing 24 |
-| Game over flex minimum | **16** | smallest gap between the record line and the MREC label |
-
-#### Layout algorithm (Pause and Game over)
-
-The screen is stacked from both ends; whatever height is left over goes into **one flex gap**.
-
-```
-TOP BLOCK, pinned to the top      score band (200) [+ 24 + record line 64 on Game over]
-FLEX GAP                          absorbs all spare height (Pause min 0, Game over min 16)
-MREC BLOCK                        label 41 + MREC (real height)
-AdGap (64)
-CARD                              pinned to the BOTTOM block
-AdGap (64)                        the banner label lives in the lower 41 of this gap
-BANNER                            real height, last units of the safe area
-```
-
-- Banner **absent** (not loaded / ads off): the banner and its label vanish and the card's bottom
-  edge sits `CardInset` (72) above the safe-area bottom, as today.
-- Reward button **hidden** (Game over): the card shrinks by 150 + 16 = **166**; the extra height
-  goes into the flex gap, the MREC stays 64 above the card.
-- **Squeeze order** when the real heights do not fit the safe area: (1) flex gap → its minimum,
-  (2) both `AdGap` → `AdGapMin` (48), (3) drop the MREC and use the **old layout** below.
-  Never squeeze below 48, never shrink a button, never overlap a slot.
-- **Old layout** (no MREC): the shipped card — score and record **inside** the card, `ЕЩЁ РАЗ` 210,
-  card padding 40/40/48/48, spacing 24, plus the reward button when allowed (order top to bottom:
-  score, record, [unlock line], reward, `В меню | Темы`, `ЕЩЁ РАЗ`). Pause: score band at the top,
-  card with the shipped 629-unit anatomy. The banner and its label still apply.
-- **Old layout is used when:** the MREC does not fit even at the floor gaps; the MREC is not
-  loaded at show time (no network, no consent, no fill); ads are off; **or the run unlocked a theme**
-  (the `Открыта тема «…»` line lives in the old card — Game over only).
-
-Minimum safe-area heights at the reference scale: Pause **1890** (floor gaps: 1858);
-Game over with the reward button **1911** (floor: 1879), without it **1745**.
-
 ### 5.8 Run start — countdown (planned)
 
-Every run begins with a countdown, in **normal and hardcore**, and the same
-sequence is replayed after a rewarded continue.
+Every run begins with a countdown, in **normal and hardcore**.
 
 | Step | What the player sees |
 |---|---|
@@ -364,7 +262,7 @@ sequence is replayed after a rewarded continue.
 | Solid ring | a **separate extra ring**, closer to the centre than every other ring (see geometry below) |
 | Digit | `3` → `2` → `1`, **1.0 s** each, centred on the tunnel centre (y 538), size **240**, theme ink, outline in the background colour |
 | End | digit disappears, the solid ring **dissolves (0.25 s)**, rings start moving, input goes live |
-| HUD | score and best visible; **pause button hidden**; the first-run hint may show; **no ads** |
+| HUD | score and best visible; **pause button hidden**; the first-run hint may show |
 | Input | ignored during the countdown |
 
 Geometry of the solid ring (given as an example in proportions, not final
@@ -373,24 +271,12 @@ out at **15, 20, 25, …**. So the solid ring is roughly **⅔ of the nearest
 ring's radius**, and nothing else lies between it and the centre. The final
 ratio goes into `GameConfig.asset`.
 
-After a **rewarded continue** the same sequence runs, but the score is the one
-the run died with, the ring speed and spawn tempo are the ones it died with,
-and the rings beyond the solid ring are where they were. The ring that killed
-the player is gone — the solid ring takes the safe place near the centre.
-
 *Reduce effects* swaps the digits with no scale animation. New token:
 `CountdownSize` **240** (band `ceil(240 × 1.45)` = 348 → y 364–712, so it
 clears the best line, which ends at 340).
 
-**Decided:**
-1. The solid ring is its own ring at a smaller radius than all the others
-   (example above), not a re-use of the ring that killed the player.
-2. Hardcore, after a continue: same logic — the fatal ring is removed, every
-   other ring keeps its "already touched" flag exactly as at death; the solid
-   ring is new and untouched.
-3. Best / unlock: left as is, **no de-duplication**. `НОВЫЙ РЕКОРД!` and the
-   unlock line are evaluated at every death, so after a continue they can
-   appear again on the second game over.
+**Decided:** the solid ring is its own ring at a smaller radius than all the
+others (example above).
 
 **Still open:** the exact radius ratio of the solid ring (one number in
 `GameConfig.asset`).
@@ -661,7 +547,6 @@ checked for completeness and matching `{0}` slots by a test.
 | `over.home` | В меню | Home |
 | `over.themes` | Темы | Themes |
 | `over.unlocked` | Открыта тема «{0}» | Theme “{0}” unlocked |
-| `over.continue` *(planned)* | ▶ Продолжить · реклама | ▶ Continue · ad |
 | `over.touched` | Второе касание кольца № {0} | Second touch on ring {0} |
 | `themes.title` | Темы | Themes |
 | `theme.locked` | Рекорд {0} | Best {0} |
@@ -686,10 +571,7 @@ checked for completeness and matching `{0}` slots by a test.
 | `set.about` | Об игре | About |
 | `set.reset` | Сбросить прогресс | Reset progress |
 | `set.reset.confirm` | Сбросить рекорд и настройки? | Reset best score and settings? |
-| `about.body` *(code today — becomes false with ads)* | Игра не собирает данные, не содержит рекламы и покупок и работает без интернета. | This game collects no data, has no ads or purchases, and works offline. |
-| `about.body` *(planned replacement)* | Игра показывает рекламу и использует интернет для её загрузки. Без сети игра работает, но без рекламы. | This game shows ads and uses the internet to load them. Without a connection the game still works, just without ads. |
-| `ad.label` *(planned)* | Реклама | Ad |
-| `set.privacy` *(planned)* | Параметры конфиденциальности | Privacy settings |
+| `about.body` | Игра не собирает данные, не содержит рекламы и покупок и работает без интернета. | This game collects no data, has no ads or purchases, and works offline. |
 | `about.privacy` | Политика конфиденциальности | Privacy policy |
 | `common.yes` / `common.no` / `common.back` | Да / Нет / Назад | Yes / No / Back |
 
@@ -723,14 +605,6 @@ covers all of these:
   the carousel.
 - `HR.Core` must not reference `UnityEngine` — so pure colour/shape logic lives
   in `Core` and anything touching `UI.Text` lives in `HR.UI`.
-- *(planned, ads)* The layout test is extended with ad slots and runs on every aspect ratio, for
-  every combination (MREC present / absent × banner present / absent × reward button shown /
-  hidden × theme unlocked): no slot overlaps another slot, a button or a label; **every gap between
-  an ad slot and the card plate is ≥ `AdGapMin` (48), and = `AdGap` (64) whenever the screen is tall
-  enough**; the `Реклама` label's rect touches but never intersects its ad's rect; everything stays
-  inside the safe area; the flex gap is never negative.
-- *(planned, ads)* The squeeze order of §5.7 is a pure function in `HR.Core` (real slot heights and
-  safe-area height in, layout out) and is unit-tested without Unity.
 - *(planned, visual identity)* The test list in §18.10 **replaces** the theme-specific items above
   that name Pastel, Midnight, Aurora or the six-theme corner-radius rule.
 
@@ -770,7 +644,7 @@ Every frame below is the **safe area** at the 1080 × 1920 reference.
 Numbers on the right are canvas units; `↕` is a layout gap, `↔` a row gap.
 `ACCENT` marks the one accent-filled control per screen.
 
-### 15.0 Layer stack  *(planned — ads and consent added)*
+### 15.0 Layer stack  *(planned)*
 
 ```
 Canvas  1080×1920 · Screen Space – Camera · plane distance 1
@@ -785,19 +659,6 @@ Canvas  1080×1920 · Screen Space – Camera · plane distance 1
  │        └─ About ........ plate 0.97 ........ overlay, hidden by default
  └─ Curtain ·············· ScreenJuice fade, last sibling, on the CANVAS
                            and not the safe area — it covers the notch too
-
-NATIVE VIEWS ············· drawn OVER Unity, NOT in the Canvas
- ├─ UMP consent form ··· SDK-owned dialog, shown over the Menu at launch when required
- │                       (§17); it never blocks the Menu from being built or used
- ├─ Banner ······· Paused · GameOver ONLY   (never while a run is live,
- │                                            never in Menu / Themes / Settings)
- │                 placed by coordinates from the bottom of the SAFE AREA
- ├─ MREC ········· Paused · GameOver
- ├─ «Реклама» labels ··· regular Canvas Text, one above each banner / MREC (§5.7);
- │                       they live in the Pause / GameOver screens, not on the native views
- └─ Rewarded ····· full-screen, started by «▶ Продолжить · реклама» on GameOver
-                   the Curtain fade does NOT dim the banner / MREC: show them AFTER the
-                   fade-in ends, hide them at the START of the fade-out
 ```
 
 Only one screen is active at a time. The Hud no longer stays under Pause:
@@ -836,10 +697,10 @@ the opaque Pause plate covers it, so Pause draws the score itself.
 Column is `MiddleCenter`, so the whole stack (793 of content + 140 of gaps
 = **933**) is centred: it starts ≈ 493 from the top on a 9:16 screen.
 
-### 15.2 HUD — playing  *(unchanged; ads deliberately absent)*
+### 15.2 HUD — playing
 
 ```
-┌──────────────────────────────────────────────┐   no plate at all · NO ADS in this state
+┌──────────────────────────────────────────────┐   no plate at all
 │                                  ╭────╮      │   ↕ 28 inset, 150×150 circle
 │                 12               │ II │      │   score 160 · band 220 · ↕ 40
 │                                  ╰────╯      │
@@ -852,7 +713,7 @@ Column is `MiddleCenter`, so the whole stack (793 of content + 140 of gaps
 │                                              │
 │                                              │
 │                                              │
-│           Проведи пальцем по кругу           │   body 44 · band 180 → 260 ↑  (unchanged — no banner here)
+│           Проведи пальцем по кругу           │   body 44 · band 180 → 260 ↑
 │                                              │
 └──────────────────────────────────────────────┘
 ```
@@ -860,21 +721,15 @@ Column is `MiddleCenter`, so the whole stack (793 of content + 140 of gaps
 Score and best both carry an `Outline` in the **background colour** — 6
 units on the score, 4 on the best — so they stay legible over any ring.
 
-No ad is shown while a run is live: AdMob discourages banners on a gameplay
-screen with continuous input, and a swipe that started on a native ad view
-would be swallowed. Banner and MREC appear only on Pause and Game over.
-
 ### 15.2a Run start — countdown  *(planned)*
 
-Shown at the start of **every** run (normal and hardcore) and again after a
-rewarded continue. The vertical positions are schematic; the real tunnel
-centre is at y 538. No banner here (a rewarded continue hides the banner
-for the whole countdown).
+Shown at the start of **every** run (normal and hardcore). The vertical
+positions are schematic; the real tunnel centre is at y 538.
 
 ```
-┌──────────────────────────────────────────────┐   no plate · pause button HIDDEN · NO ADS
+┌──────────────────────────────────────────────┐   no plate · pause button HIDDEN
 │                                              │
-│                      0                       │   score 160 · 0 on a NEW run, KEPT (e.g. 47) on a continue
+│                      0                       │   score 160 · 0 on a new run
 │                                              │
 │                                              │
 │                  Рекорд 37                   │   body 44 @ α 0.6 · ↕ 270 · same as the HUD
@@ -901,24 +756,18 @@ t = 3.0 s   digit gone · solid ring DISSOLVES (0.25 s, existing ring dissolve)
 t = 3.25 s  state Playing · rings start moving · input is live
 ```
 
-### 15.3 Pause  *(planned — MREC + banner)*
+### 15.3 Pause
 
 ```
 ┌──────────────────────────────────────────────┐   OPAQUE plate = theme bg @ 1.0 — frozen scene is hidden
-│                      12                      │   score 160 · band FORCED 200 · y 40 → 240 · drawn by the Pause screen
-│                                              │   flex gap 30 (absorbs spare height · min 0) · y 240 → 270
-│    Реклама                                   │   ad label 28 · band 41 · y 270 → 311 · left edge of the ad
-│    ╔════════════════════════════════════╗    │   AD · 900×750 · y 311 → 1061
-│    ║                                    ║    │
-│    ║                                    ║    │
-│    ║          MEDIUM RECTANGLE          ║    │
-│    ║             300×250 dp             ║    │
-│    ║                                    ║    │
-│    ║                                    ║    │
-│    ╚════════════════════════════════════╝    │
-│                                              │   ↕ 64 AdGap — ad ↔ card plate
-│  ╭────────────────────────────────────────╮  │   card y 1125 → 1706 · 581 high
-│  │                                        │  │   pad top 24
+│                      12                      │   score 160 · band 200 · y 40 → 240 · drawn by the Pause screen
+│                                              │
+│                                              │
+│                                              │
+│                                              │
+│                                              │
+│  ╭────────────────────────────────────────╮  │   card y 1219 → 1848 · 629 high
+│  │                                        │  │   pad top 48
 │  │                 Пауза                  │  │   title 86 · band 125
 │  │                                        │  │   ↕ 24
 │  │ ┌────────────────────────────────────┐ │  │   h 150 · surface
@@ -928,89 +777,44 @@ t = 3.25 s  state Playing · rings start moving · input is live
 │  │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │  │   h 210 · ACCENT
 │  │ ┃             Продолжить             ┃ │  │
 │  │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │  │
-│  │                                        │  │   pad bottom 24
+│  │                                        │  │   pad bottom 48
 │  ╰────────────────────────────────────────╯  │
-│                                              │   ↕ 64 AdGap — card ↔ banner
-│  Реклама                                     │   banner label · y 1729 → 1770 · lives inside the 64 gap
-│  ╔════════════════════════════════════════╗  │   BANNER 320×50 dp · 960×150 · y 1770 → 1920
-│  ║            BANNER 320×50 dp            ║  │
-│  ╚════════════════════════════════════════╝  │
+│                                              │   ↕ 72 CardInset
 └──────────────────────────────────────────────┘
 ```
 
-The plate is the theme background at **alpha 1.0** (it was a black 0.40 scrim): AdMob does not
-want an ad hovering over a background that covers app content. All numbers are the 1080 × 1920
-reference; the real ad heights come from the SDK (§5.7).
-
-**Vertical budget, top to bottom:** 40 inset + 200 score + **30 flex** + 41 label + 750 MREC +
-64 gap + 581 card + 64 gap + 150 banner = **1920**. The card is 24 + 125 + 24 + 150 + 24 + 210 + 24 = 581
-(shipped card is 629: only the top/bottom padding shrinks from 48 to 24). Minimum with the flex at 0:
-**1890**; with both gaps at the 48 floor: **1858**.
-
-Fallbacks follow §5.7: no MREC → shipped 629-unit card pinned above the banner (or `CardInset` 72
-when there is no banner); no banner → no banner label, card 72 from the bottom.
+The card is 48 + 125 + 24 + 150 + 24 + 210 + 48 = **629**, pinned `CardInset` 72 above the
+safe-area bottom.
 
 
-### 15.4 Game over  *(planned — MREC, reward button, banner)*
+### 15.4 Game over
 
 ```
 ┌──────────────────────────────────────────────┐   OPAQUE plate = theme bg @ 1.0 — frozen scene is hidden
-│                      47                      │   score 160 · band FORCED 200 · y 40 → 240 — OUT of the card
-│                                              │   ↕ 24
-│                НОВЫЙ РЕКОРД!                 │   body 44 · band 64 · or «Рекорд N» · y 264 → 328
-│                                              │   flex gap 25 (min 16) · y 328 → 353
-│    Реклама                                   │   ad label 28 · band 41 · y 353 → 394
-│    ╔════════════════════════════════════╗    │   AD · 900×750 · y 394 → 1144
-│    ║                                    ║    │
-│    ║                                    ║    │
-│    ║          MEDIUM RECTANGLE          ║    │
-│    ║             300×250 dp             ║    │
-│    ║                                    ║    │
-│    ║                                    ║    │
-│    ╚════════════════════════════════════╝    │
-│                                              │   ↕ 64 AdGap — ad ↔ card plate
-│  ╭────────────────────────────────────────╮  │   card y 1208 → 1706 · 498 high
-│  │                                        │  │   pad 8
-│  │ ┌────────────────────────────────────┐ │  │   h 150 · REWARD · see §5.7
-│  │ │      ▶  Продолжить · реклама       │ │  │
-│  │ └────────────────────────────────────┘ │  │
-│  │                                        │  │   ↕ 16
+│                                              │
+│                                              │
+│                                              │
+│  ╭────────────────────────────────────────╮  │   card y 1056 → 1848 · 792 high
+│  │                                        │  │   pad top 48
+│  │                   47                   │  │   score 160 · band 200 (CardScore)
+│  │                                        │  │   ↕ 24
+│  │             НОВЫЙ РЕКОРД!              │  │   body 44 · band 64 · or «Рекорд N» (CardBest)
+│  │                                        │  │   ↕ 24 · «Открыта тема «…»» goes here when a theme unlocked
 │  │ ┌────────────────┐  ┌────────────────┐ │  │   h 150 · row gap 16
 │  │ │     В меню     │  │      Темы      │ │  │
 │  │ └────────────────┘  └────────────────┘ │  │
-│  │                                        │  │   ↕ 16
-│  │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │  │   h 150 (was 210) · ACCENT
+│  │                                        │  │   ↕ 24
+│  │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │  │   h 210 · ACCENT
 │  │ ┃              ЕЩЁ РАЗ               ┃ │  │
 │  │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │  │
-│  │                                        │  │   pad 8
+│  │                                        │  │   pad bottom 48
 │  ╰────────────────────────────────────────╯  │
-│                                              │   ↕ 64 AdGap — card ↔ banner
-│  Реклама                                     │   banner label · y 1729 → 1770 · lives inside the 64 gap
-│  ╔════════════════════════════════════════╗  │   BANNER 320×50 dp · 960×150 · y 1770 → 1920
-│  ║            BANNER 320×50 dp            ║  │
-│  ╚════════════════════════════════════════╝  │
+│                                              │   ↕ 72 CardInset
 └──────────────────────────────────────────────┘
 ```
 
-**Vertical budget, top to bottom:** 40 inset + 200 score + 24 + 64 record + **25 flex** + 41 label +
-750 MREC + 64 gap + 498 card + 64 gap + 150 banner = **1920**. The card is 8 + 150 + 16 + 150 + 16 +
-150 + 8 = 498. Minimum with the flex at 16: **1911**; with both gaps at the 48 floor: **1879**.
-Gap ad ↔ nearest button: **72** above the card (reward button, card pad 8) and **72** below it
-(`ЕЩЁ РАЗ`, pad 8 + 64).
-
-To make everything fit, `ЕЩЁ РАЗ` drops from 210 to **150** (it stays the only accent-filled
-control), the card padding is 8, the card spacing is 16 (was 24) and the score band is forced to 200.
-Card order top to bottom: reward, the `В меню | Темы` row, `ЕЩЁ РАЗ`.
-
-**Fallbacks** (all decided once, when the screen is shown — §5.7):
-
-| Case | What the player sees |
-|---|---|
-| (a) Not enough height for the MREC, even at the 48 floor | old layout: score and record **inside** the card, `ЕЩЁ РАЗ` 210, banner pinned at the bottom |
-| (b) The run unlocked a theme | old layout with the `Открыта тема «…»` line inside the card; no MREC |
-| (c) MREC not loaded at show time (offline, no consent, no fill) or ads off | old layout; a late load is ignored until the next showing |
-| (d) Reward ad not loaded, or the continue was already used | reward button **hidden**, the card shrinks by **166** (150 + 16), the MREC stays 64 above it, the flex gap grows |
-| (e) Banner not loaded at show time | no banner, no banner label, the card bottom edge sits `CardInset` 72 above the safe-area bottom |
+The card is 48 + 200 + 24 + 64 + 24 + 150 + 24 + 210 + 48 = **792** without the unlock line.
+Card order top to bottom: score, record, unlock line, the `В меню | Темы` row, `ЕЩЁ РАЗ`.
 
 ### 15.5 Theme select
 
@@ -1114,8 +918,6 @@ can still reach the centre.
 │                            │     Авто     │  │   Авто → Русский → English
 │                            └──────────────┘  │
 │ ↕ 28 spacer                                  │
-│       Параметры конфиденциальности           │   PLANNED · link, 150 · only while UMP requires it
-│ ↕ 16                                         │
 │        Об игре       ↔24 Сбросить прогресс   │   links: transparent fill, 44
 │  ┌────────────────────────────────────────┐  │
 │  │                 Назад                  │  │   h 150 · surface
@@ -1126,12 +928,9 @@ can still reach the centre.
 
 Thirteen children, twelve 16-unit gaps. Content measures **1879** against
 a 1920 reference, so it only just fits a 9:16 phone and genuinely scrolls
-on anything squarer. *(Planned)* when the `Параметры конфиденциальности` row is
-present (consent-required regions) the column has fourteen children, thirteen
-gaps and measures **2045** — it scrolls on every aspect ratio. Without the row
-(everywhere else) nothing changes.
+on anything squarer.
 
-### 15.7 Reset confirm and About — overlays on Settings  *(planned: About text)*
+### 15.7 Reset confirm and About — overlays on Settings
 
 ```
   RESET CONFIRM  (plate 0.97)        ABOUT  (plate 0.97, scrolls)
@@ -1140,12 +939,12 @@ gaps and measures **2045** — it scrolls on every aspect ratio. Without the row
   │   Сбросить рекорд  │        │                    │
   │     и настройки?   │        │       1.0.0        │
   │                    │        │                    │
-  │ ┌────────────────┐ │        │  Игра показывает   │
-  │ │      Нет       │ │        │рекламу и использует│
-  │ └────────────────┘ │        │  интернет для её   │
-  │                    │        │ загрузки. Без сети │
-  │ ┌────────────────┐ │        │ игра работает, но  │
-  │ │       Да       │ │        │    без рекламы.    │
+  │ ┌────────────────┐ │        │ Игра не собирает   │
+  │ │      Нет       │ │        │ данные, не содержит│
+  │ └────────────────┘ │        │ рекламы и покупок  │
+  │                    │        │ и работает без     │
+  │ ┌────────────────┐ │        │ интернета.         │
+  │ │       Да       │ │        │                    │
   │ └────────────────┘ │        │                    │
   │                    │        │      Политика      │
   │                    │        │ конфиденциальности │
@@ -1158,8 +957,7 @@ gaps and measures **2045** — it scrolls on every aspect ratio. Without the row
 `Нет` is listed **first** on purpose. Both overlays are forced hidden on
 every `Show(state)` call, so leaving and returning always closes them.
 
-About body text is `about.body` — the **planned replacement** in §12 (the shipped text claims
-"no ads, no data, works offline" and becomes false the moment ads ship). The wireframe wraps at
+About body text is `about.body` (§12): no data collected, no ads or purchases, works offline. The wireframe wraps at
 the schematic width; at the real 952-unit text width it is about three lines, comfortably inside
 the 340-unit band. The privacy-policy line stays a link to the policy hosted on the developer site.
 
@@ -1253,56 +1051,42 @@ the 340-unit band. The privacy-policy line stays a link to the policy hosted on 
   below 1 unit the sprite is dropped and the control is drawn square
 ```
 
-## 17. Navigation  *(planned — consent, countdown and rewarded continue)*
+## 17. Navigation  *(planned — countdown)*
 
 ```
-LAUNCH
- └─ UMP consent  (SDK-owned form over the MENU, only where required; never blocks the Menu)
-      ├─ resolved / not required ──▶ ads allowed for the session
-      └─ declined / error / offline ──▶ ads off for the session, every slot collapsed,
-                                         the game is fully playable
-
 MENU
  ├── «ИГРАТЬ»     ──▶ COUNTDOWN ──▶ PLAYING   normal mode
  ├── «ХАРДКОР»    ──▶ COUNTDOWN ──▶ PLAYING   hardcore; the whole look turns Ember
  │                                            (locked until normal best ≥ 30)
  ├── «Темы»       ──▶ THEMES    ──«Назад»──▶ MENU
  └── «Настройки»  ──▶ SETTINGS  ──«Назад»──▶ MENU
-                         ├── «Параметры конфиденциальности» ──▶ UMP privacy form (SDK)
-                         │      (row exists only where the UMP SDK requires it)
                          ├── «Сбросить прогресс» ──▶ CONFIRM  (overlay)
                          └── «Об игре»           ──▶ ABOUT    (overlay)
 
 COUNTDOWN   rings frozen · solid ring · 3 · 2 · 1 · ring dissolves ──▶ PLAYING
- (no pause button, no ads, input ignored)
+ (no pause button, input ignored)
 
-PLAYING     (no ads)
- ├── pause button ──▶ PAUSED   (opaque plate · MREC + banner)
+PLAYING
+ ├── pause button ──▶ PAUSED   (opaque plate)
  │                     ├── «Продолжить» ──▶ PLAYING
  │                     └── «В меню»     ──▶ MENU
  │
- └── a ring reaches the red circle ──▶ GAMEOVER   (opaque plate · MREC + banner)
-     (hardcore: a second touch              ├── «▶ Продолжить · реклама» ──▶ REWARDED AD
-      on one ring also ends it)             │      ├── reward granted ──▶ COUNTDOWN (score + tempo kept) ──▶ PLAYING
-                                            │      └── closed / failed ──▶ GAMEOVER (button gone)
-                                            ├── «ЕЩЁ РАЗ» ──▶ COUNTDOWN (new run) ──▶ PLAYING
-                                            ├── «В меню»  ──▶ MENU
+ └── a ring reaches the red circle ──▶ GAMEOVER   (opaque plate)
+     (hardcore: a second touch              ├── «ЕЩЁ РАЗ» ──▶ COUNTDOWN (new run) ──▶ PLAYING
+      on one ring also ends it)             ├── «В меню»  ──▶ MENU
                                             └── «Темы»    ──▶ THEMES
 ```
 
 The Android back button is handled by `AndroidBackButton` and follows the
-same `Back()` transition as the on-screen `Назад`. During COUNTDOWN and while
-a rewarded ad is open, Back does nothing; while the UMP form is open, Back
-belongs to the form. The banner and MREC are hidden while a rewarded ad is open.
+same `Back()` transition as the on-screen `Назад`. During COUNTDOWN Back does nothing.
 
 **The look changes along the way:** entering a hardcore run swaps the
 palette to **Ember** — world and UI together — and leaving the run swaps it
-back to the chosen theme. Nothing reloads; the switch is live. A rewarded
-continue inside hardcore keeps the Ember look.
+back to the chosen theme. Nothing reloads; the switch is live.
 
 ## 18. Visual identity — fonts, themes, effects  *(planned)*
 
-Everything visual that is not layout. Layout stays in §5 / §15, ads in §5.7. All numbers marked
+Everything visual that is not layout. Layout stays in §5 / §15. All numbers marked
 *starting value* come from the approved previews and are tuned by the tests in §18.10, not by eye.
 
 ### 18.1 One style, many skins
@@ -1318,7 +1102,7 @@ aspect ratio) stays and now runs for every theme in §18.3.
 | Role | Font | Used for |
 |---|---|---|
 | `FontRole.Display` | **Unbounded Bold** (static) | score, countdown digit, screen titles, button labels, pause `II`, theme-card names |
-| `FontRole.Text` | **Manrope Medium** (static) | body text, row labels, hints, lock lines, chips, link buttons, the `Реклама` label, About text |
+| `FontRole.Text` | **Manrope Medium** (static) | body text, row labels, hints, lock lines, chips, link buttons, About text |
 
 - Both are SIL OFL 1.1, with Cyrillic and Latin. `UI.Text` cannot use variable fonts, so bundle
   **static instances** (the `static/` folder of each Google Fonts download):
@@ -1332,7 +1116,6 @@ aspect ratio) stays and now runs for every theme in §18.3.
   `maxSize` = the token size, `minSize` = `round(0.75 × size)`. Horizontal wrap and vertical overflow
   stay as today.
 - Strings are rendered as typed (`ИГРАТЬ`, `ХАРДКОР`, `ЕЩЁ РАЗ`, `НОВЫЙ РЕКОРД!`); no run-time upper-casing.
-- `▶` and `·` in `over.continue` may not exist in either font; the OS fallback usually supplies them.
   If a device shows a hole, draw the triangle as a sprite (open item, §18.11).
 
 ### 18.3 Theme set
@@ -1525,10 +1308,10 @@ The `Открыта тема «…»` line uses these names. `theme.locked` (`Р
   breathing faster than 1.2 s.
 - *Reduce effects* leaves no backdrop, halo, breathing, trail, flash, shake or collapse.
 - Theme id migration: every legacy id maps to an unlocked theme at the old threshold; an unknown id throws.
-- Fonts: both load; each covers Cyrillic, Latin, digits and `«»` (`▶ ·` may come from the OS fallback);
+- Fonts: both load; each covers Cyrillic, Latin, digits and `«»` ;
   the longest string of every label role fits at ≥ its best-fit minimum at the narrowest supported width
-  (candidates: `Параметры конфиденциальности`, `Сбросить прогресс`, `Рекорд в обычной игре 30`,
-  `▶ Продолжить · реклама`, `Hypnotic Rings`, the longest `Открыта тема «…»`).
+  (candidates: `Сбросить прогресс`, `Рекорд в обычной игре 30`, `Hypnotic Rings`,
+  the longest `Открыта тема «…»`).
 - Every theme paints every screen without a hole; no label overlaps another and nothing leaves the safe area on
   any aspect ratio — now with the real fonts.
 - A theme cannot change ring thickness; hardcore's look never appears in the carousel.
@@ -1537,11 +1320,10 @@ The `Открыта тема «…»` line uses these names. `theme.locked` (`Р
 
 - **Best-fit minimum 0.75** is a starting value; the font test may require 0.7 for Unbounded in German-length
   English strings.
-- **`▶` glyph** on devices whose fallback font lacks it: swap for a small sprite.
 - **Backdrop alphas and counts** are starting values taken from the previews; the contrast test decides.
 - **Default Minimal variant** is light; following the system dark mode would need a native call (later).
 
 ---
 
 *Generated 5 November 2026 from the sources listed in §1; planned sections added the same day.
-Revision 2: reconciled with the ads plan. Revision 3: visual identity (§18).*
+Revision 3: visual identity (§18). Revision 4: ads removed.*
