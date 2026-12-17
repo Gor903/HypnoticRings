@@ -200,13 +200,6 @@ namespace HR.Gameplay
             _solidRing = null;
         }
 
-        public bool AutoStep { get; set; } = true;
-
-        void FixedUpdate()
-        {
-            if (AutoStep) Step(Time.fixedDeltaTime);
-        }
-
         public const double MaxStepSeconds = 0.1;
 
         public const int SolidRingsOutside = 2;

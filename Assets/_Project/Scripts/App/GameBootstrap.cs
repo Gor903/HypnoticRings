@@ -112,8 +112,6 @@ namespace HR.App
             pool.Prewarm(TunnelController.MaxRingsInFrame / 2);
             _tunnel.Initialise(config, _ball, pool);
 
-            _tunnel.AutoStep = false;
-
             var gameGo = new GameObject("Game");
             gameGo.transform.SetParent(transform, false);
             _game = gameGo.AddComponent<GameManager>();

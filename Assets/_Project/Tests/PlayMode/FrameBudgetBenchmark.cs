@@ -61,7 +61,6 @@ namespace HR.Tests.PlayMode
             tunnelGo.transform.SetParent(_root.transform, false);
             _tunnel = tunnelGo.AddComponent<TunnelController>();
             _tunnel.Initialise(_config, _ball, new RingPool(_config, tunnelGo.transform, material));
-            _tunnel.AutoStep = false;
             _tunnel.BeginRun(31);
 
             foreach (var ring in _tunnel.Rings)
