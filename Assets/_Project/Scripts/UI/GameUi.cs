@@ -401,15 +401,13 @@ namespace HR.UI
         Button _hardcoreButton;
         Text _hardcoreLockLabel;
 
-        public const int HardcoreUnlockBest = 30;
-
         public bool AwardsThemes { get; set; } = true;
 
         void RefreshHardcore()
         {
             if (_hardcoreButton == null) return;
 
-            bool open = _score != null && _score.Best >= HardcoreUnlockBest;
+            bool open = _score != null && ModeRules.Hardcore.IsOpen(_score.Best);
             _hardcoreButton.interactable = open;
 
             var label = _hardcoreButton.GetComponentInChildren<Text>();
@@ -423,7 +421,7 @@ namespace HR.UI
             if (_hardcoreLockLabel == null) return;
             _hardcoreLockLabel.gameObject.SetActive(!open);
             if (!open)
-                _hardcoreLockLabel.text = Strings.Format("hardcore.locked", HardcoreUnlockBest);
+                _hardcoreLockLabel.text = Strings.Format("hardcore.locked", ModeRules.Hardcore.UnlockBest);
         }
 
         void RefreshMenu()
@@ -445,17 +443,13 @@ namespace HR.UI
             if (has) _hudBestLabel.text = Strings.Format("hud.best", _score.DisplayedBest);
         }
 
-        public const string SwipeHintKey = "hint.swipe";
+        string _hintKey = ModeRules.Normal.HintKey;
 
-        public const string HardcoreHintKey = "hardcore.hint";
-
-        string _hintKey = SwipeHintKey;
-
-        public void ShowHint(bool visible, string key = SwipeHintKey)
+        public void ShowHint(bool visible, string key = null)
         {
             if (_hintLabel == null) return;
 
-            _hintKey = key;
+            _hintKey = key ?? ModeRules.Normal.HintKey;
             _hintLabel.text = Strings.Get(_hintKey);
             _hintLabel.gameObject.SetActive(visible);
         }

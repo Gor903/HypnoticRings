@@ -74,7 +74,7 @@ namespace HR.Tests.PlayMode
             for (int i = 0; i < budget && _game.State == GameState.Playing; i++)
             {
                 var ring = _tunnel.ResolveBallRing();
-                if (ring != null && ring.SpawnIndex > GameManager.FreeRingIndex)
+                if (ring != null && ring.SpawnIndex > ModeRules.FreeRingIndex)
                 {
                     Seal(ring);
                     return ring;
@@ -214,7 +214,7 @@ namespace HR.Tests.PlayMode
             _game.StartPlaying();
 
             var first = _tunnel.ResolveBallRing();
-            Assert.AreEqual(GameManager.FreeRingIndex, first.SpawnIndex,
+            Assert.AreEqual(ModeRules.FreeRingIndex, first.SpawnIndex,
                             "the run did not start on the ring this test is about");
             Seal(first);
 
@@ -226,7 +226,7 @@ namespace HR.Tests.PlayMode
             for (int i = 0; i < 900 && _game.State == GameState.Playing; i++)
             {
                 var here = _tunnel.ResolveBallRing();
-                if (here == null || here.SpawnIndex != GameManager.FreeRingIndex) break;
+                if (here == null || here.SpawnIndex != ModeRules.FreeRingIndex) break;
 
                 _game.Tick(Dt, 0.0);
                 _ball.ClampSpeed();
