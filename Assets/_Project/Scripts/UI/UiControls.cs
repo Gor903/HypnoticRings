@@ -146,8 +146,11 @@ namespace HR.UI
 
         Vector2 _sink = new Vector2(0f, -SinkDistance);
 
+        public bool Pressing => _age < Recovery;
+
         public void Configure(in UiSkin skin, Graphic fill, Color ripple)
         {
+            Settle(false);
             _kind = skin.Press;
             Fill = fill;
 
@@ -225,6 +228,25 @@ namespace HR.UI
         }
 
         public void OnPointerUp(PointerEventData eventData) => _held = false;
+
+        void OnDisable() => Settle(true);
+
+        void Settle(bool restoreFill)
+        {
+            if (_age >= Recovery) return;
+
+            if (_kind == PressKind.Sink) ((RectTransform)transform).anchoredPosition = _home;
+            if (_kind == PressKind.Ripple && _ripple != null)
+            {
+                var ink = _rippleInk;
+                ink.a = 0f;
+                _ripple.color = ink;
+            }
+            if (_kind == PressKind.Flash && restoreFill && Fill != null) Fill.color = _resting;
+
+            _held = false;
+            _age = Recovery;
+        }
 
         void Update()
         {
