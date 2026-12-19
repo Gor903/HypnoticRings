@@ -25,6 +25,8 @@ namespace HR.Ads
         bool _started;
         bool _rewardedLoading;
         bool _mrecWanted;
+        bool _mrecLoaded;
+        double _mrecRetryClock;
         int _mrecXDp;
         int _mrecYDp;
         double _retryClock;
@@ -95,7 +97,7 @@ namespace HR.Ads
             MobileAds.Initialize(_ => OnMainThread(() =>
             {
                 _started = true;
-                if (!Quiet) LoadRewarded();
+                if (!Quiet) { LoadRewarded(); LoadMrec(); }
                 done?.Invoke();
             }));
         }
@@ -103,6 +105,9 @@ namespace HR.Ads
         public void Tick(double dt)
         {
             if (!_started || Quiet || dt <= 0.0) return;
+
+            if (_mrecRetryClock > 0.0) _mrecRetryClock -= dt;
+            else if (_mrec == null) LoadMrec();
 
             if (_retryClock > 0.0)
             {
@@ -174,6 +179,7 @@ namespace HR.Ads
             _mrecWanted = true;
 
             if (_mrec == null) { LoadMrec(); return; }
+            if (!_mrecLoaded) return;
 
             _mrec.SetPosition(_mrecXDp, _mrecYDp);
             _mrec.Show();
@@ -181,6 +187,9 @@ namespace HR.Ads
 
         void LoadMrec()
         {
+            if (!_started || !_config.mrecAtRest || _mrec != null) return;
+
+            _mrecLoaded = false;
             var view = new BannerView(_config.Mrec, new AdSize(MrecWidthDp, MrecHeightDp),
                                       _mrecXDp, _mrecYDp);
             _mrec = view;
@@ -188,6 +197,7 @@ namespace HR.Ads
             view.OnBannerAdLoaded += () => OnMainThread(() =>
             {
                 if (_mrec != view) return;
+                _mrecLoaded = true;
                 view.SetPosition(_mrecXDp, _mrecYDp);
                 if (_mrecWanted) view.Show();
                 else view.Hide();
@@ -198,6 +208,7 @@ namespace HR.Ads
                 Debug.LogWarning($"[HR] mrec failed: {error}");
                 if (_mrec != view) return;
                 _mrec = null;
+                _mrecRetryClock = RetrySeconds;
                 view.Destroy();
             });
 
@@ -208,10 +219,7 @@ namespace HR.Ads
         public void HideMrec()
         {
             _mrecWanted = false;
-            if (_mrec == null) return;
-
-            _mrec.Destroy();
-            _mrec = null;
+            if (_mrec != null) _mrec.Hide();
         }
 
         public void OpenPrivacyOptions()

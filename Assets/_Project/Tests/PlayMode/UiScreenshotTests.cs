@@ -274,6 +274,45 @@ namespace HR.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        [Category("Art")]
+        [Timeout(300_000)]
+        public IEnumerator Capture_hardcore_rest_screens_over_a_chosen_theme()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("needs a renderer — run tools/screenshots.sh, which keeps one");
+
+            Directory.CreateDirectory(OutputDir);
+            _boot.Game.ScoreKeeper.RestoreBest(999);
+            _boot.Juice.Enabled = false;
+            _boot.ChooseTheme(Theme.Deco);
+            _boot.Game.States.Fire(GameTrigger.Home);
+            _boot.Ui.Show(GameState.Menu);
+            yield return null;
+
+            Press(GameState.Menu, "menu.hardcore");
+            yield return null;
+            Assert.AreEqual(GameMode.Hardcore, _boot.Game.Mode);
+            Assert.AreEqual(Theme.Ember, _boot.Themes.Current, "countdown");
+
+            _boot.Game.StartPlaying();
+            _boot.Juice.Clear();
+            yield return Capture("hardcore-playing", SkinShape);
+            Assert.AreEqual(Theme.Ember, _boot.Themes.Current, "playing");
+
+            _boot.Game.Pause();
+            _boot.Juice.Clear();
+            yield return Capture("hardcore-pause", SkinShape);
+            Assert.AreEqual(Theme.Ember, _boot.Themes.Current, "pause");
+
+            _boot.Game.Resume();
+            _boot.Game.States.Fire(GameTrigger.Crushed);
+            _boot.Juice.Clear();
+            _boot.Effects.Clear();
+            yield return Capture("hardcore-gameover", SkinShape);
+            Assert.AreEqual(Theme.Ember, _boot.Themes.Current, "game over");
+        }
+
         IEnumerator CaptureWhenPlaying()
         {
             _boot.Game.StartPlaying();

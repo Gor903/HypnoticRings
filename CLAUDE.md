@@ -79,7 +79,8 @@ systemd-run --user --scope -q -p MemoryHigh=8G -p MemoryMax=10G -p CPUQuota=600%
 - Реклама — **ревордед-продолжение** (одно на забег) и **MREC посередине Pause
   и Game over**. Нижнего баннера, межстраничной и рекламы во время игры нет
   (D-144, D-145). В Countdown и Playing сервис `Quiet`: ничего не грузит, MREC
-  уничтожен. Реклама живёт за `IAdService`: на устройстве `GoogleAdService`,
+  скрыт, но не уничтожен — грузится один раз в меню и на Pause / Game over
+  появляется сразу (D-146). Реклама живёт за `IAdService`: на устройстве `GoogleAdService`,
   везде ещё — `NullAdService`, тесты подставляют свою реализацию.
 
 ## Правила работы
