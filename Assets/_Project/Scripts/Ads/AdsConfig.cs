@@ -15,6 +15,8 @@ namespace HR.Ads
 
         public string mrecUnitId = string.Empty;
 
+        public string[] testDeviceIds = new string[0];
+
         public bool rewardedContinue = true;
 
         public bool mrecAtRest = true;
