@@ -50,6 +50,12 @@ namespace HR.Core
             return v > vMax ? vMax : v;
         }
 
+        public static double EaseSpeedUp(double current, double wanted, double dt, double easeSeconds)
+        {
+            if (wanted <= current || easeSeconds <= 0.0 || dt <= 0.0) return wanted;
+            return current + (wanted - current) * (1.0 - Math.Exp(-dt / easeSeconds));
+        }
+
         public static double FreeRadius(double ringRadius, double thickness)
         {
             return ringRadius - thickness * 0.5;

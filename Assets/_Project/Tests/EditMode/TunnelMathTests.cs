@@ -78,6 +78,26 @@ namespace HR.Tests.EditMode
         }
 
         [Test]
+        public void A_spike_in_pull_eases_in_instead_of_landing_in_one_frame()
+        {
+            const double frame = 1.0 / 30.0;
+            double v = TunnelMath.EaseSpeedUp(0.43, 4.5, frame, 0.3);
+
+            Assert.Greater(v, 0.43);
+            Assert.Less(v, 0.43 + (4.5 - 0.43) * 0.15, "one frame jumped most of the way");
+
+            for (int i = 0; i < 30; i++) v = TunnelMath.EaseSpeedUp(v, 4.5, frame, 0.3);
+            Assert.AreEqual(4.5, v, 0.2, "a second later the pull is still not there");
+        }
+
+        [Test]
+        public void A_drop_in_pull_is_immediate_and_no_ease_means_no_delay()
+        {
+            Assert.AreEqual(0.43, TunnelMath.EaseSpeedUp(4.5, 0.43, 1.0 / 30.0, 0.3), 1e-12);
+            Assert.AreEqual(4.5, TunnelMath.EaseSpeedUp(0.43, 4.5, 1.0 / 30.0, 0.0), 1e-12);
+        }
+
+        [Test]
         public void The_run_ends_exactly_when_a_ring_reaches_the_red_circle()
         {
             Assert.IsTrue(TunnelMath.HasReachedRed(0.70, T, RedRadius));
