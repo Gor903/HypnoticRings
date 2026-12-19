@@ -114,13 +114,13 @@ namespace HR.Tests.PlayMode
                 }
             }
 
-            foreach (var modal in new[] { "set.about", "set.reset" })
+            foreach (var modal in new[] { "set.reset" })
             {
                 _boot.Ui.Show(GameState.Settings);
                 Press(GameState.Settings, modal);
                 yield return null;
 
-                string name = modal == "set.about" ? "about" : "confirm-reset";
+                string name = "confirm-reset";
                 foreach (var shape in Shapes)
                 {
                     yield return Capture(name, shape);
@@ -128,7 +128,7 @@ namespace HR.Tests.PlayMode
                 }
             }
 
-            Assert.AreEqual((Screens.Length + 2) * Shapes.Length, written);
+            Assert.AreEqual((Screens.Length + 1) * Shapes.Length, written);
             Debug.Log($"[HR] ui screenshots: {written} frames in {OutputDir}");
         }
 

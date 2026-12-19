@@ -309,6 +309,8 @@ namespace HR.UI
                 v => { _settings.musicEnabled = v; SettingsChanged?.Invoke(); });
             Toggle(column.transform, "set.vibration", _settings.vibrationEnabled,
                 v => { _settings.vibrationEnabled = v; SettingsChanged?.Invoke(); });
+            Toggle(column.transform, "set.fps60", _settings.smoothFrames,
+                v => { _settings.smoothFrames = v; SettingsChanged?.Invoke(); });
 
             UiBuilder.CreateSpacer(column.transform, GroupGap);
 
@@ -334,13 +336,11 @@ namespace HR.UI
             _privacyLink.gameObject.SetActive(false);
 
             var links = UiBuilder.CreateRow("Links", column.transform);
-            Link(links.transform, "set.about", () => { ShowAbout(); AboutPressed?.Invoke(); });
             Link(links.transform, "set.reset", ShowResetConfirm);
 
             Button(column.transform, "common.back", () => BackPressed?.Invoke());
 
             BuildResetConfirm(screen);
-            BuildAbout(screen);
         }
 
         void BuildResetConfirm(Transform parent)
@@ -362,29 +362,5 @@ namespace HR.UI
         }
 
         void ShowResetConfirm() => _confirmPanel.gameObject.SetActive(true);
-
-        void BuildAbout(Transform parent)
-        {
-            _aboutPanel = UiBuilder.CreatePanel("About", parent, new Color(1f, 1f, 1f, 0.97f));
-            Scrim(_aboutPanel);
-
-            var column = UiBuilder.CreateScrollColumn("Column", _aboutPanel);
-            Track(Label(column.transform, "app.title", UiBuilder.TitleSize, FontRole.Display));
-
-            var version = UiBuilder.CreateLabel("Version", column.transform,
-                Application.version, UiBuilder.BodySize);
-            Track(version);
-            _stringRefreshers.Add(() => version.text = Application.version);
-
-            var body = Label(column.transform, "about.body", UiBuilder.BodySize, wrap: true);
-            ((RectTransform)body.transform).sizeDelta = new Vector2(0f, 340f);
-            Track(body);
-            Track(Label(column.transform, "about.privacy", UiBuilder.BodySize));
-            Track(Label(column.transform, "about.fonts", UiBuilder.BodySize));
-
-            Button(column.transform, "common.back", () => _aboutPanel.gameObject.SetActive(false));
-
-            _aboutPanel.gameObject.SetActive(false);
-        }
     }
 }
