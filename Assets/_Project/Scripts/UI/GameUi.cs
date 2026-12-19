@@ -188,8 +188,6 @@ namespace HR.UI
 
         public Button RewardButton => _overRewardButton;
 
-        public Button PrivacyLink => _privacyLink;
-
         public void ShowRewardButton(bool visible)
         {
             if (_overRewardButton != null) _overRewardButton.gameObject.SetActive(visible);

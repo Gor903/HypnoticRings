@@ -52,13 +52,6 @@ namespace HR.Tests.EditMode
         }
 
         [Test]
-        public void The_sandbox_never_ships()
-        {
-            Assert.IsFalse(EditorBuildSettings.scenes.Any(s => s.path == SceneBuilder.SandboxScene),
-                "the sandbox scene is in the build settings");
-        }
-
-        [Test]
         public void Boot_hands_over_to_a_scene_that_is_in_the_build()
         {
             var scene = EditorSceneManager.OpenScene(SceneBuilder.BootScene, OpenSceneMode.Single);

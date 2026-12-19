@@ -29,10 +29,6 @@ namespace HR.Core
 
         public static string Builds => Path.Combine(Root, "builds");
 
-        public static string Screenshots => Path.Combine(Root, "screenshots");
-
-        public static string StoreArt => Path.Combine(Root, "store-art");
-
         public static string Docs => Path.Combine(Root, "docs");
 
         public static string Benchmarks => Path.Combine(Docs, "benchmarks");
