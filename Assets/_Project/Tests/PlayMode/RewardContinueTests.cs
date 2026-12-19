@@ -186,6 +186,14 @@ namespace HR.Tests.PlayMode
 
             public bool PrivacyOptionsRequired => false;
 
+            public bool Quiet { get; set; }
+
+            public double MrecHeightPx => 1.0;
+
+            public bool MrecShown;
+
+            public Vector2 MrecCentre;
+
             public event Action RewardedEarned;
 
             public event Action RewardedClosed;
@@ -199,6 +207,14 @@ namespace HR.Tests.PlayMode
                 Shown++;
                 return true;
             }
+
+            public void ShowMrec(double centreXPx, double centreYPxFromTop)
+            {
+                MrecShown = true;
+                MrecCentre = new Vector2((float)centreXPx, (float)centreYPxFromTop);
+            }
+
+            public void HideMrec() => MrecShown = false;
 
             public void Finish(bool earned)
             {
@@ -324,6 +340,51 @@ namespace HR.Tests.PlayMode
                 "back under the ad left game over behind the player's back");
 
             ads.Finish(earned: false);
+        }
+
+        [UnityTest]
+        public IEnumerator The_middle_ad_shows_on_game_over_and_pause_and_never_in_play()
+        {
+            var ads = UseScriptedAds();
+            yield return DieWith(14);
+
+            Assert.IsTrue(ads.MrecShown, "game over asked for no middle ad");
+            Assert.IsFalse(ads.Quiet, "game over kept ads from loading");
+
+            PressRetry();
+            yield return null;
+            Assert.IsFalse(ads.MrecShown, "the middle ad outlived game over");
+            Assert.IsTrue(ads.Quiet, "ads may load during the countdown");
+
+            _boot.Game.StartPlaying();
+            yield return null;
+            Assert.IsFalse(ads.MrecShown);
+            Assert.IsTrue(ads.Quiet, "ads may load while the player plays");
+
+            _boot.Game.Pause();
+            yield return null;
+            Assert.AreEqual(GameState.Paused, _boot.Game.State);
+            Assert.IsTrue(ads.MrecShown, "pause asked for no middle ad");
+
+            _boot.Game.Resume();
+            yield return null;
+            Assert.IsFalse(ads.MrecShown, "the middle ad stayed over the running game");
+        }
+
+        [UnityTest]
+        public IEnumerator The_middle_ad_hides_while_the_rewarded_ad_plays()
+        {
+            var ads = UseScriptedAds();
+            yield return DieWith(14);
+            Assert.IsTrue(ads.MrecShown);
+
+            _boot.Ui.RewardButton.onClick.Invoke();
+            Assert.IsFalse(ads.MrecShown, "the middle ad stayed under the rewarded ad");
+
+            ads.Finish(earned: false);
+            yield return null;
+
+            Assert.IsTrue(ads.MrecShown, "a skipped rewarded ad left game over without its middle ad");
         }
     }
 }

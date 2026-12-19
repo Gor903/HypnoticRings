@@ -255,6 +255,7 @@ namespace HR.App
                 _ui.Show(to);
                 ShowWorld(to);
                 _ui.ShowRewardButton(to == GameState.GameOver && RewardAllowed());
+                PlaceAds(to);
 
                 if (to == GameState.Countdown) BeginCountdown();
                 if (from == GameState.Countdown) _tunnel.EndCountdown(dissolve: false);
@@ -284,9 +285,24 @@ namespace HR.App
             _ads.Initialise(() =>
             {
                 _ui.ShowPrivacyLink(_ads.PrivacyOptionsRequired);
-                if (_game != null && _game.State == GameState.GameOver)
-                    _ui.ShowRewardButton(RewardAllowed());
+                if (_game == null) return;
+                if (_game.State == GameState.GameOver) _ui.ShowRewardButton(RewardAllowed());
+                PlaceAds(_game.State);
             });
+        }
+
+        void PlaceAds(GameState state)
+        {
+            _ads.Quiet = state == GameState.Countdown || state == GameState.Playing;
+
+            bool resting = state == GameState.Paused || state == GameState.GameOver;
+            if (!resting || _adOpen || !_ui.TryAdSlot(state, out var slot)) { _ads.HideMrec(); return; }
+
+            float height = (float)(_ads.MrecHeightPx / _ui.PixelsPerUnit);
+            if (height <= 0f || slot.height < height) { _ads.HideMrec(); return; }
+
+            var centre = _ui.ToScreenPixels(state, slot.center);
+            _ads.ShowMrec(centre.x, Screen.height - centre.y);
         }
 
         RunSnapshot _snapshot;
@@ -314,6 +330,7 @@ namespace HR.App
             _timeBeforeAd = Time.timeScale;
 
             _adOpen = true;
+            _ads.HideMrec();
             Time.timeScale = 0f;
             AudioListener.pause = true;
 
@@ -321,6 +338,7 @@ namespace HR.App
 
             RestoreAfterAd();
             _ui.ShowRewardButton(false);
+            PlaceAds(_game.State);
         }
 
         void RestoreAfterAd()
@@ -342,7 +360,12 @@ namespace HR.App
 
             RestoreAfterAd();
 
-            if (!_rewardEarned) { _ui.ShowRewardButton(RewardAllowed()); return; }
+            if (!_rewardEarned)
+            {
+                _ui.ShowRewardButton(RewardAllowed());
+                PlaceAds(_game.State);
+                return;
+            }
 
             _rewardEarned = false;
             _continuesUsed = _snapshot.Spent().ContinuesUsed;

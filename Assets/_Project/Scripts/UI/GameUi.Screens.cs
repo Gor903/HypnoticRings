@@ -112,6 +112,7 @@ namespace HR.UI
             Track(_pauseScoreLabel);
 
             var card = Card("Card", screen, anchorY: 0f, inset: CardInset);
+            _pauseCard = (RectTransform)card.transform;
             Track(Label(card.transform, "pause.title", UiBuilder.TitleSize, FontRole.Display));
             Button(card.transform, "pause.home", () => HomePressed?.Invoke());
             Button(card.transform, "pause.resume", () => ResumePressed?.Invoke(),
@@ -125,6 +126,7 @@ namespace HR.UI
             Plate(GameState.GameOver, Color.white);
 
             var card = Card("Card", screen, anchorY: 0f, inset: CardInset);
+            _overCard = (RectTransform)card.transform;
 
             _overCardScoreLabel = UiBuilder.CreateLabel("CardScore", card.transform, "0",
                                                         UiBuilder.ScoreSize, role: FontRole.Display);

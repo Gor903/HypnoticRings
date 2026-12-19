@@ -9,6 +9,10 @@ namespace HR.Ads
 
         public bool PrivacyOptionsRequired => false;
 
+        public bool Quiet { get; set; }
+
+        public double MrecHeightPx => 0.0;
+
         public event Action RewardedEarned;
 
         public event Action RewardedClosed;
@@ -16,6 +20,10 @@ namespace HR.Ads
         public void Initialise(Action done) => done?.Invoke();
 
         public bool TryShowRewarded() => false;
+
+        public void ShowMrec(double centreXPx, double centreYPxFromTop) { }
+
+        public void HideMrec() { }
 
         public void OpenPrivacyOptions() { }
 
