@@ -128,6 +128,43 @@ namespace HR.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator A_reused_ring_is_drawn_and_collides_where_the_new_run_puts_it()
+        {
+            _tunnel.UserAngleDeg = 120.0;
+            for (int i = 0; i < 5; i++)
+            {
+                _tunnel.Step(Dt);
+                Physics2D.Simulate(Dt);
+            }
+            yield return null;
+
+            var tunnel = _tunnel.transform;
+            tunnel.localScale = new Vector3(0.82f, 0.82f, 1f);
+            tunnel.position = new Vector3(0.4f, -0.3f, 0f);
+
+            _tunnel.BeginRun(seed: 9);
+
+            tunnel.localScale = Vector3.one;
+            tunnel.position = Vector3.zero;
+
+            for (int i = 0; i < 30; i++)
+            {
+                Physics2D.Simulate(Dt);
+                yield return null;
+            }
+
+            foreach (var ring in _tunnel.Rings)
+            {
+                float drawn = Mathf.DeltaAngle(0f, ring.transform.eulerAngles.z);
+                float body = Mathf.DeltaAngle(0f, ring.GetComponent<Rigidbody2D>().rotation);
+                Assert.AreEqual(0f, drawn, 0.5f,
+                    $"ring {ring.Id} is drawn at {drawn} degrees before the run has turned it");
+                Assert.AreEqual(0f, body, 0.5f,
+                    $"ring {ring.Id} collides at {body} degrees before the run has turned it");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator A_ball_that_got_outside_the_tunnel_still_meets_a_wall()
         {
             double outermost = 0.0;

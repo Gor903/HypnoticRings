@@ -198,7 +198,14 @@ namespace HR.Gameplay
             _solid = true;
 
             RebuildGeometry(radius);
-            ApplyRotation(0.0);
+            PlaceRotation(0.0);
+        }
+
+        void PlaceRotation(double deg)
+        {
+            TotalRotationDeg = deg;
+            transform.localRotation = Quaternion.Euler(0f, 0f, (float)deg);
+            _body.rotation = transform.eulerAngles.z;
         }
 
         public void SetRadius(double radius)
