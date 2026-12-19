@@ -62,6 +62,8 @@ namespace HR.UI
         Text _overUnlockLabel;
         Button _overRewardButton;
         Button _privacyLink;
+        RectTransform _pauseCard;
+        RectTransform _overCard;
         Text _hintLabel;
         Text _countdownLabel;
         Text _pauseScoreLabel;
@@ -188,8 +190,6 @@ namespace HR.UI
 
         public Button RewardButton => _overRewardButton;
 
-        public Button PrivacyLink => _privacyLink;
-
         public void ShowRewardButton(bool visible)
         {
             if (_overRewardButton != null) _overRewardButton.gameObject.SetActive(visible);
@@ -198,6 +198,53 @@ namespace HR.UI
         public void ShowPrivacyLink(bool visible)
         {
             if (_privacyLink != null) _privacyLink.gameObject.SetActive(visible);
+        }
+
+        public const float AdSlotGap = 48f;
+
+        public float PixelsPerUnit => _canvas != null ? _canvas.scaleFactor : 1f;
+
+        public bool TryAdSlot(GameState state, out Rect slot)
+        {
+            slot = default;
+
+            RectTransform card = state == GameState.Paused ? _pauseCard
+                : state == GameState.GameOver ? _overCard : null;
+            if (card == null || !_screens.TryGetValue(state, out var screen)) return false;
+
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(card);
+
+            float bottom = Extent(screen, card, top: true);
+            float top = state == GameState.Paused && _pauseScoreLabel != null
+                ? Extent(screen, _pauseScoreLabel.rectTransform, top: false)
+                : screen.rect.yMax;
+
+            slot = Rect.MinMaxRect(screen.rect.xMin, bottom + AdSlotGap,
+                                   screen.rect.xMax, top - AdSlotGap);
+            return slot.height > 0f;
+        }
+
+        public Vector2 ToScreenPixels(GameState state, Vector2 local)
+        {
+            if (_canvas == null || !_screens.TryGetValue(state, out var screen)) return local;
+
+            var camera = _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera;
+            return RectTransformUtility.WorldToScreenPoint(camera, screen.TransformPoint(local));
+        }
+
+        static readonly Vector3[] Corners = new Vector3[4];
+
+        static float Extent(RectTransform space, RectTransform child, bool top)
+        {
+            child.GetWorldCorners(Corners);
+            float y = space.InverseTransformPoint(Corners[0]).y;
+            for (int i = 1; i < 4; i++)
+            {
+                float next = space.InverseTransformPoint(Corners[i]).y;
+                y = top ? Mathf.Max(y, next) : Mathf.Min(y, next);
+            }
+            return y;
         }
 
         public Text CountdownLabel => _countdownLabel;

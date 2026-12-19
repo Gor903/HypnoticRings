@@ -427,37 +427,10 @@ namespace HR.Editor
             AssetDatabase.SaveAssets();
         }
 
-        public static void CIApply()
-        {
-            Apply();
-            AssetDatabase.SaveAssets();
-            EditorApplication.Exit(0);
-        }
-
-        public static void CIVerify()
-        {
-            List<string> problems = Verify();
-            foreach (string p in problems) Debug.LogError($"{Tag} PREFLIGHT: {p}");
-
-            Debug.Log(problems.Count == 0
-                ? $"{Tag} PREFLIGHT OK"
-                : $"{Tag} PREFLIGHT FAILED with {problems.Count} problem(s)");
-
-            EditorApplication.Exit(problems.Count == 0 ? 0 : 1);
-        }
-
         public static void CIBuild()
         {
             bool ok = Build();
             EditorApplication.Exit(ok ? 0 : 1);
-        }
-
-        public static void CIBumpVersionCode()
-        {
-            PlayerSettings.Android.bundleVersionCode++;
-            AssetDatabase.SaveAssets();
-            Debug.Log($"{Tag} Version code is now {PlayerSettings.Android.bundleVersionCode}");
-            EditorApplication.Exit(0);
         }
     }
 }

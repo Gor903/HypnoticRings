@@ -13,12 +13,20 @@ namespace HR.Ads
 
         public const int RetryLimit = 4;
 
+        public const int MrecWidthDp = 300;
+
+        public const int MrecHeightDp = 250;
+
         readonly AdsConfig _config;
 
         RewardedAd _rewarded;
+        BannerView _mrec;
 
         bool _started;
-        bool _loading;
+        bool _rewardedLoading;
+        bool _mrecWanted;
+        int _mrecXDp;
+        int _mrecYDp;
         double _retryClock;
         int _rewardedTries;
 
@@ -31,9 +39,23 @@ namespace HR.Ads
             ConsentInformation.PrivacyOptionsRequirementStatus
             == PrivacyOptionsRequirementStatus.Required;
 
+        public bool Quiet { get; set; }
+
+        public double MrecHeightPx =>
+            _started && _config.mrecAtRest ? MrecHeightDp * DeviceScale : 0.0;
+
         public event Action RewardedEarned;
 
         public event Action RewardedClosed;
+
+        static float DeviceScale
+        {
+            get
+            {
+                float scale = MobileAds.Utils.GetDeviceScale();
+                return scale > 0f ? scale : 1f;
+            }
+        }
 
         public void Initialise(Action done)
         {
@@ -73,37 +95,40 @@ namespace HR.Ads
             MobileAds.Initialize(_ => OnMainThread(() =>
             {
                 _started = true;
-                LoadRewarded();
+                if (!Quiet) LoadRewarded();
                 done?.Invoke();
             }));
         }
 
         public void Tick(double dt)
         {
-            if (!_started || dt <= 0.0) return;
+            if (!_started || Quiet || dt <= 0.0) return;
 
-            _retryClock += dt;
-            if (_retryClock < RetrySeconds) return;
-            _retryClock = 0.0;
+            if (_retryClock > 0.0)
+            {
+                _retryClock -= dt;
+                return;
+            }
 
-            if (!_loading && !RewardedReady && _rewardedTries < RetryLimit) LoadRewarded();
+            if (!_rewardedLoading && !RewardedReady && _rewardedTries < RetryLimit) LoadRewarded();
         }
 
         void LoadRewarded()
         {
-            if (!_started || !_config.rewardedContinue || _loading) return;
+            if (!_started || !_config.rewardedContinue || _rewardedLoading) return;
 
             _rewardedTries++;
-            _loading = true;
+            _rewardedLoading = true;
             if (_rewarded != null) { _rewarded.Destroy(); _rewarded = null; }
 
             RewardedAd.Load(_config.Rewarded, new AdRequest(), (ad, error) => OnMainThread(() =>
             {
-                _loading = false;
+                _rewardedLoading = false;
 
                 if (error != null || ad == null)
                 {
                     Debug.LogWarning($"[HR] rewarded failed: {error}");
+                    _retryClock = RetrySeconds;
                     return;
                 }
 
@@ -129,7 +154,6 @@ namespace HR.Ads
             if (_rewarded == ad) _rewarded = null;
             ad.Destroy();
             RewardedClosed?.Invoke();
-            LoadRewarded();
         }
 
         public bool TryShowRewarded()
@@ -138,6 +162,56 @@ namespace HR.Ads
 
             _rewarded.Show(_ => OnMainThread(() => RewardedEarned?.Invoke()));
             return true;
+        }
+
+        public void ShowMrec(double centreXPx, double centreYPxFromTop)
+        {
+            if (!_started || !_config.mrecAtRest) return;
+
+            float scale = DeviceScale;
+            _mrecXDp = (int)Math.Round(centreXPx / scale - MrecWidthDp / 2.0);
+            _mrecYDp = (int)Math.Round(centreYPxFromTop / scale - MrecHeightDp / 2.0);
+            _mrecWanted = true;
+
+            if (_mrec == null) { LoadMrec(); return; }
+
+            _mrec.SetPosition(_mrecXDp, _mrecYDp);
+            _mrec.Show();
+        }
+
+        void LoadMrec()
+        {
+            var view = new BannerView(_config.Mrec, new AdSize(MrecWidthDp, MrecHeightDp),
+                                      _mrecXDp, _mrecYDp);
+            _mrec = view;
+
+            view.OnBannerAdLoaded += () => OnMainThread(() =>
+            {
+                if (_mrec != view) return;
+                view.SetPosition(_mrecXDp, _mrecYDp);
+                if (_mrecWanted) view.Show();
+                else view.Hide();
+            });
+
+            view.OnBannerAdLoadFailed += error => OnMainThread(() =>
+            {
+                Debug.LogWarning($"[HR] mrec failed: {error}");
+                if (_mrec != view) return;
+                _mrec = null;
+                view.Destroy();
+            });
+
+            view.Hide();
+            view.LoadAd(new AdRequest());
+        }
+
+        public void HideMrec()
+        {
+            _mrecWanted = false;
+            if (_mrec == null) return;
+
+            _mrec.Destroy();
+            _mrec = null;
         }
 
         public void OpenPrivacyOptions()

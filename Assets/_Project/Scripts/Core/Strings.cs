@@ -48,7 +48,6 @@ namespace HR.Core
                 ["menu.hardcore"] = "ХАРДКОР",
                 ["hardcore.locked"] = "Рекорд в обычной игре {0}",
                 ["hardcore.hint"] = "Каждого кольца можно коснуться только раз",
-                ["over.touched"] = "Второе касание кольца № {0}",
                 ["theme.locked"] = "Рекорд {0}",
                 ["set.title"] = "Настройки",
                 ["set.sound"] = "Звук",
@@ -68,8 +67,9 @@ namespace HR.Core
                 ["common.yes"] = "Да",
                 ["common.no"] = "Нет",
                 ["common.back"] = "Назад",
-                ["about.body"] = "Игра работает без интернета. С сетью после проигрыша можно "
-                                 + "посмотреть рекламу и продолжить забег. Покупок нет.",
+                ["about.body"] = "Игра работает без интернета. С сетью на паузе и после проигрыша "
+                                 + "показывается реклама, а за просмотр ролика можно продолжить забег. "
+                                 + "Покупок нет.",
                 ["set.privacy"] = "Параметры конфиденциальности",
                 ["over.continue"] = "▶ Продолжить · реклама",
                 ["about.privacy"] = "Политика конфиденциальности",
@@ -108,7 +108,6 @@ namespace HR.Core
                 ["menu.hardcore"] = "HARDCORE",
                 ["hardcore.locked"] = "Best {0} in the normal game",
                 ["hardcore.hint"] = "Each ring may be touched only once",
-                ["over.touched"] = "Second touch on ring {0}",
                 ["theme.locked"] = "Best {0}",
                 ["set.title"] = "Settings",
                 ["set.sound"] = "Sound",
@@ -127,8 +126,9 @@ namespace HR.Core
                 ["common.yes"] = "Yes",
                 ["common.no"] = "No",
                 ["common.back"] = "Back",
-                ["about.body"] = "The game works offline. With a connection, you can watch "
-                                 + "an ad after losing to continue the run. No purchases.",
+                ["about.body"] = "The game works offline. With a connection, the pause and "
+                                 + "game over screens show an ad, and watching a video after losing "
+                                 + "continues the run. No purchases.",
                 ["set.privacy"] = "Privacy settings",
                 ["over.continue"] = "▶ Continue · ad",
                 ["about.privacy"] = "Privacy policy",
