@@ -298,6 +298,17 @@ namespace HR.Tests.PlayMode
                 "turning 60 fps off did not bring the frame rate back");
         }
 
+        [Test]
+        public void Settings_links_the_privacy_policy()
+        {
+            var settings = _boot.Ui.ScreenFor(GameState.Settings);
+            bool found = false;
+            foreach (var button in settings.GetComponentsInChildren<Button>(includeInactive: true))
+                found |= button.name == "set.policy" && button.gameObject.activeSelf;
+            Assert.IsTrue(found, "Settings has no visible privacy policy link");
+            StringAssert.StartsWith("https://", _boot.Config.privacyPolicyUrl);
+        }
+
         [UnityTest]
         public IEnumerator Settings_has_no_About()
         {

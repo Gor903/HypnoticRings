@@ -335,6 +335,8 @@ namespace HR.UI
             _privacyLink = Link(column.transform, "set.privacy", () => PrivacyPressed?.Invoke());
             _privacyLink.gameObject.SetActive(false);
 
+            Link(column.transform, "set.policy", () => PolicyPressed?.Invoke());
+
             var links = UiBuilder.CreateRow("Links", column.transform);
             Link(links.transform, "set.reset", ShowResetConfirm);
 
