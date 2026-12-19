@@ -20,11 +20,5 @@ namespace HR.Ads
         public void OpenPrivacyOptions() { }
 
         public void Tick(double dt) { }
-
-        public void Quiet()
-        {
-            RewardedEarned = null;
-            RewardedClosed = null;
-        }
     }
 }

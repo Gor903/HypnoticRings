@@ -86,7 +86,6 @@ release() {
     grep -i -E "keystore|keyalias|signing" "$LOG_DIR/build-release.log" | grep -v -i "pass[a-z]*[:=]" | head -30
     return 1
   }
-  grep -i -E "GoogleMobileAds|APPLICATION_ID|androidlib" "$LOG_DIR/build-release.log" | head -30
   "$PROJECT_ROOT/tools/verify_artifact.sh" "$BUILD_DIR/hypnoticrings.aab"
 }
 

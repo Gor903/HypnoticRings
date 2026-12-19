@@ -12,18 +12,15 @@ namespace HR.Editor
         public const string BootScene = ScenesDir + "/Boot.unity";
         public const string MainScene = ScenesDir + "/Main.unity";
 
-        public const string SandboxScene = ScenesDir + "/Sandbox.unity";
-
         [MenuItem("Hypnotic Rings/Setup/Rebuild scenes")]
         public static void BuildAll()
         {
             Directory.CreateDirectory(ScenesDir);
             BuildBoot();
             BuildMain();
-            BuildSandbox();
             RegisterInBuildSettings();
             AssetDatabase.SaveAssets();
-            Debug.Log($"[HR] Scenes rebuilt: {BootScene}, {MainScene}, {SandboxScene}");
+            Debug.Log($"[HR] Scenes rebuilt: {BootScene}, {MainScene}");
         }
 
         static void BuildBoot()
@@ -54,22 +51,6 @@ namespace HR.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, MainScene);
-        }
-
-        static void BuildSandbox()
-        {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CreateCamera("Sandbox Camera");
-
-            var go = new GameObject("Sandbox");
-            var bootstrap = go.AddComponent<HR.Gameplay.SandboxBootstrap>();
-
-            var config = ConfigBuilder.EnsureGameConfig();
-            var serialized = new SerializedObject(bootstrap);
-            serialized.FindProperty("config").objectReferenceValue = config;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-
-            EditorSceneManager.SaveScene(scene, SandboxScene);
         }
 
         static Camera CreateCamera(string name)
