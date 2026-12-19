@@ -18,11 +18,11 @@ namespace HR.UI
         public event Action RetryPressed;
         public event Action ThemesPressed;
         public event Action SettingsPressed;
-        public event Action AboutPressed;
         public event Action BackPressed;
         public event Action ResetProgressConfirmed;
         public event Action RewardPressed;
         public event Action PrivacyPressed;
+        public event Action PolicyPressed;
         public event Action<Theme> ThemeChosen;
         public event Action SettingsChanged;
 
@@ -78,7 +78,6 @@ namespace HR.UI
 
         ThemePalette _palette;
         RectTransform _confirmPanel;
-        RectTransform _aboutPanel;
 
         Canvas _canvas;
         SafeAreaFitter _safeArea;
@@ -178,7 +177,6 @@ namespace HR.UI
             if (state == GameState.GameOver) RefreshGameOver();
             if (state == GameState.ThemeSelect) { RefreshThemes(); FocusChosenTheme(); }
             if (_confirmPanel != null) _confirmPanel.gameObject.SetActive(false);
-            if (_aboutPanel != null) _aboutPanel.gameObject.SetActive(false);
         }
 
         public void SetScore(int score)
@@ -397,8 +395,6 @@ namespace HR.UI
                 _ => "set.lang.auto",
             });
         }
-
-        void ShowAbout() => _aboutPanel.gameObject.SetActive(true);
 
         void CycleLanguage()
         {

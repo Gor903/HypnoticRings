@@ -27,14 +27,22 @@ PEAK_CEILING_DB = -1.0
 # the sound it is supposed to sit underneath, all the time.
 AMBIENT_RMS_DB = -24.0
 
+# The background became rhythmic techno at the author's request (D-148). A beat carries its
+# loudness in transients, so it is levelled higher than the drone was and the peak ceiling
+# still has the last word.
+TECHNO_RMS_DB = -19.0
+TECHNO_BPM = 126
+TECHNO_BARS = 16
+
 OUT_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "Assets", "_Project", "Audio",
 )
 
 # Minor pentatonic on A, then the octave. CONTRACT.md G-13 caps the streak at
-# one octave, so this list is the whole ladder a run can climb.
-PENTATONIC_HZ = [220.00, 261.63, 293.66, 329.63, 392.00, 440.00]
+# one octave, so this list is the whole ladder a run can climb. An octave above
+# the stabs of the techno bed (A3..E4), which would otherwise swallow it (D-148).
+PENTATONIC_HZ = [440.00, 523.25, 587.33, 659.26, 783.99, 880.00]
 
 
 def envelope(index, count, attack_s, decay_s, release_s=0.030):
@@ -103,8 +111,172 @@ def ambient_loop(seconds=8.0, root=110.0):
     return out
 
 
-def knock(seconds=0.12):
-    """Ball against ring: a low thump with a short, bright transient on top."""
+def _lcg(seed):
+    state = seed
+    while True:
+        state = (1103515245 * state + 12345) % (1 << 31)
+        yield (state / (1 << 30)) - 1.0
+
+
+def techno_loop(bpm=TECHNO_BPM, bars=TECHNO_BARS):
+    """Hypnotic techno in A minor that loops without a seam.
+
+    126 BPM makes a beat exactly 21000 samples, so the loop is a whole number of
+    samples and every event sits on an exact sample. Every voice is rendered as
+    separate notes added into a circular buffer: a tail that runs past the end
+    lands at the start, which is exactly where it would be heard on the next
+    pass, so the seam carries no step. The slow movement (stab filter, hat
+    level) is one whole sine cycle over the loop for the same reason.
+    """
+    beat = int(round(RATE * 60.0 / bpm))
+    step = beat // 4
+    count = beat * 4 * bars
+    out = [0.0] * count
+    duck = [1.0] * count
+    noise = _lcg(424242)
+
+    def add(start, samples, gain=1.0, ducked=False):
+        for k, value in enumerate(samples):
+            index = (start + k) % count
+            out[index] += value * gain * (duck[index] if ducked else 1.0)
+
+    def kick():
+        n = int(0.38 * RATE)
+        res, phase = [], 0.0
+        for i in range(n):
+            t = i / RATE
+            freq = 46.0 + 104.0 * math.exp(-t / 0.035)
+            phase += 2.0 * math.pi * freq / RATE
+            body = math.sin(phase) * math.exp(-t / 0.20)
+            click_ = math.exp(-t / 0.0015) * 0.35
+            res.append(math.tanh(1.6 * (body + click_)))
+        fade = int(0.01 * RATE)
+        for i in range(fade):
+            res[n - 1 - i] *= i / fade
+        return res
+
+    def hat(seconds, decay, seed_noise):
+        n = int(seconds * RATE)
+        res, prev = [], 0.0
+        for i in range(n):
+            white = next(seed_noise)
+            high = white - prev
+            prev = white
+            shape = envelope(i, n, 0.0005, decay, release_s=0.004)
+            res.append(high * shape)
+        return res
+
+    def clap():
+        n = int(0.22 * RATE)
+        res, prev, low = [], 0.0, 0.0
+        for i in range(n):
+            t = i / RATE
+            white = next(noise)
+            low += 0.35 * (white - low)
+            band = low - prev
+            prev = low
+            bursts = sum(math.exp(-(t - d) / 0.006) for d in (0.0, 0.011, 0.022) if t >= d)
+            tail = math.exp(-t / 0.06)
+            res.append(band * (0.6 * bursts + tail) * envelope(i, n, 0.0005, 10.0, 0.01))
+        return res
+
+    def saw_note(freq, seconds, cutoff_hz, decay, detune=0.0, resonance=0.0):
+        n = int(seconds * RATE)
+        res = []
+        p1 = p2 = 0.0
+        low1 = low2 = 0.0
+        for i in range(n):
+            p1 = (p1 + freq / RATE) % 1.0
+            p2 = (p2 + freq * (1.0 + detune) / RATE) % 1.0
+            raw = (2.0 * p1 - 1.0) + ((2.0 * p2 - 1.0) if detune else 0.0)
+            t = i / RATE
+            cut = cutoff_hz * (0.35 + 0.65 * math.exp(-t / (decay * 0.6)))
+            a = 1.0 - math.exp(-2.0 * math.pi * cut / RATE)
+            low1 += a * (raw - low1 + resonance * (low1 - low2))
+            low2 += a * (low1 - low2)
+            res.append(low2 * envelope(i, n, 0.002, decay, release_s=0.01))
+        return res
+
+    bar = beat * 4
+    total_steps = count // step
+
+    kick_s = kick()
+    for b in range(bars * 4):
+        start = b * beat
+        add(start, kick_s, 0.95)
+        for i in range(int(0.30 * RATE)):
+            index = (start + i) % count
+            duck[index] = min(duck[index], 0.25 + 0.75 * (1.0 - math.exp(-i / RATE / 0.07)))
+
+    open_hat = hat(0.16, 0.045, noise)
+    closed = hat(0.05, 0.012, noise)
+    for s in range(total_steps):
+        swell = 0.5 + 0.5 * math.sin(2.0 * math.pi * s / total_steps - math.pi / 2.0)
+        start = s * step
+        if s % 4 == 2:
+            add(start, open_hat, 0.30 + 0.12 * swell)
+        elif s % 2 == 1:
+            add(start, closed, 0.10 + 0.08 * swell)
+        else:
+            add(start, closed, 0.05)
+
+    clap_s = clap()
+    for b in range(bars * 4):
+        if b % 2 == 1:
+            add(b * beat, clap_s, 0.55)
+
+    a1 = 55.0
+    bass_cache = {}
+    bass_line = [0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -2, 0]
+    for s in range(total_steps):
+        if s % 4 == 0:
+            continue
+        semis = bass_line[(s // 4) % len(bass_line)] if s % 4 == 3 else 0
+        if semis not in bass_cache:
+            freq = a1 * math.pow(2.0, semis / 12.0)
+            bass_cache[semis] = saw_note(freq, step / RATE * 0.95, 420.0, 0.06, resonance=0.4)
+        add(s * step, bass_cache[semis], 0.55, ducked=True)
+
+    stab_notes = (220.0, 261.63, 329.63)
+    stab_pattern = (0, 3, 6, 10, 13)
+    for b in range(bars):
+        sweep = 0.5 - 0.5 * math.cos(2.0 * math.pi * b / bars)
+        cutoff = 500.0 + 2600.0 * sweep
+        decay = 0.07 + 0.10 * sweep
+        chord = None
+        for position in stab_pattern:
+            if chord is None:
+                voices = [saw_note(f, 0.26, cutoff, decay, detune=0.006, resonance=0.55)
+                          for f in stab_notes]
+                chord = [sum(v) / 3.0 for v in zip(*voices)]
+            add(b * bar + position * step, chord, 0.42, ducked=True)
+            echo = int(step * 3)
+            add(b * bar + position * step + echo, chord, 0.13, ducked=True)
+
+    arp = (440.0, 523.25, 659.26, 523.25, 783.99, 659.26, 523.25, 587.33)
+    arp_cache = {}
+    for s in range(total_steps):
+        if s % 2 == 0:
+            continue
+        b = s // 16
+        presence = 0.5 - 0.5 * math.cos(2.0 * math.pi * b / bars)
+        if presence < 0.25:
+            continue
+        freq = arp[(s // 2) % len(arp)]
+        if freq not in arp_cache:
+            arp_cache[freq] = saw_note(freq, 0.12, 1800.0, 0.035, resonance=0.3)
+        add(s * step, arp_cache[freq], 0.12 * presence, ducked=True)
+
+    sub = round(a1 * count / RATE) * RATE / count
+    for i in range(count):
+        out[i] += 0.10 * math.sin(2.0 * math.pi * sub * i / RATE) * duck[i]
+
+    return [math.tanh(0.6 * v) for v in out]
+
+
+def knock(seconds=0.08):
+    """Ball against ring: a short wooden tick, pitched above the kick and bass of the
+    techno bed so a strike still reads over the beat (D-148)."""
     count = int(seconds * RATE)
     out = []
     noise = 0.0
@@ -114,9 +286,9 @@ def knock(seconds=0.12):
         state = (1103515245 * state + 12345) % (1 << 31)
         noise = (state / (1 << 30)) - 1.0
 
-        shape = envelope(i, count, 0.001, 0.025)
-        body = math.sin(2.0 * math.pi * 150.0 * i / RATE)
-        out.append((0.75 * body + 0.25 * noise) * shape)
+        shape = envelope(i, count, 0.001, 0.014)
+        body = math.sin(2.0 * math.pi * 1250.0 * i / RATE) + 0.5 * math.sin(2.0 * math.pi * 1890.0 * i / RATE)
+        out.append((0.6 * body + 0.3 * noise) * shape)
     return out
 
 
@@ -208,12 +380,14 @@ def verify(path, looping):
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
 
-    jobs = [("ambient", normalise_rms(ambient_loop(), AMBIENT_RMS_DB), True),
+    jobs = [("ambient", normalise_rms(techno_loop(), TECHNO_RMS_DB), True),
             ("knock", knock(), False),
             ("lose", lose(), False), ("click", click(), False)]
 
     for step, freq in enumerate(PENTATONIC_HZ):
-        jobs.append((f"pass-{step}", tone(freq, 0.45), False))
+        jobs.append((f"pass-{step}", tone(freq, 0.40, decay_s=0.14,
+                                          partials=(1.0, 2.0, 3.0, 4.0),
+                                          weights=(1.0, 0.45, 0.2, 0.08)), False))
 
     total_bytes = 0
     failures = 0
