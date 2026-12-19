@@ -43,6 +43,7 @@ check_permissions() {
 # $1: the AdMob app id read from the manifest.
 check_admob_app_id() {
   case "$1" in
+    ca-app-pub-3940256099942544~*) bad "AdMob app id is Google's test id" "$1" ;;
     ca-app-pub-*~*) good "AdMob app id" "$1" ;;
     "")             bad  "AdMob app id missing" "the SDK aborts the app on start" ;;
     *)              bad  "AdMob app id malformed" "$1" ;;

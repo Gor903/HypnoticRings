@@ -94,6 +94,12 @@ namespace HR.Ads
         {
             if (!ConsentInformation.CanRequestAds()) { done?.Invoke(); return; }
 
+            if (_config.testDeviceIds != null && _config.testDeviceIds.Length > 0)
+                MobileAds.SetRequestConfiguration(new RequestConfiguration
+                {
+                    TestDeviceIds = new System.Collections.Generic.List<string>(_config.testDeviceIds)
+                });
+
             MobileAds.Initialize(_ => OnMainThread(() =>
             {
                 _started = true;
