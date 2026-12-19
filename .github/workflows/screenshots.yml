@@ -1,8 +1,6 @@
 name: screenshots
 
 on:
-  push:
-    branches: [claude/project-thread-eq1ydm]
   workflow_dispatch:
     inputs:
       filter:
