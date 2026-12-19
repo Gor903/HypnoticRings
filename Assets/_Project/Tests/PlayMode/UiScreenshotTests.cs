@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.IO;
 using HR.App;
@@ -73,8 +74,8 @@ namespace HR.Tests.PlayMode
         [TearDown]
         public void TearDown()
         {
-            if (_root != null) Object.DestroyImmediate(_root);
-            if (_config != null) Object.DestroyImmediate(_config);
+            if (_root != null) UnityEngine.Object.DestroyImmediate(_root);
+            if (_config != null) UnityEngine.Object.DestroyImmediate(_config);
             try { if (Directory.Exists(_directory)) Directory.Delete(_directory, true); } catch { }
         }
 
@@ -128,6 +129,85 @@ namespace HR.Tests.PlayMode
 
             Assert.AreEqual((Screens.Length + 2) * Shapes.Length, written);
             Debug.Log($"[HR] ui screenshots: {written} frames in {OutputDir}");
+        }
+
+        sealed class LoadedAd : IAdService
+        {
+            public bool RewardedReady => true;
+
+            public bool PrivacyOptionsRequired => false;
+
+            public event Action RewardedEarned;
+
+            public event Action RewardedClosed;
+
+            public void Initialise(Action done) => done?.Invoke();
+
+            public bool TryShowRewarded() => true;
+
+            public void WatchedToTheEnd()
+            {
+                RewardedEarned?.Invoke();
+                RewardedClosed?.Invoke();
+            }
+
+            public void OpenPrivacyOptions() { }
+
+            public void Tick(double dt) { }
+        }
+
+        [UnityTest]
+        [Category("Art")]
+        [Timeout(300_000)]
+        public IEnumerator Capture_the_rewarded_continue()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("needs a renderer — run tools/screenshots.sh, which keeps one");
+
+            Directory.CreateDirectory(OutputDir);
+            var ad = new LoadedAd();
+            _boot.UseAdService(ad);
+            _boot.Game.ScoreKeeper.RestoreBest(37);
+            _boot.Juice.Enabled = false;
+
+            _boot.Game.States.Fire(GameTrigger.Home);
+            _boot.Game.StartRun(20261027);
+            _boot.Game.StartPlaying();
+            _boot.Game.ScoreKeeper.AddRings(23);
+            _boot.Game.States.Fire(GameTrigger.Crushed);
+            _boot.Juice.Clear();
+            _boot.Effects.Clear();
+            yield return null;
+
+            Assert.IsTrue(_boot.Ui.RewardButton.gameObject.activeSelf, "no continue button to show");
+            yield return Capture("continue-gameover", SkinShape);
+
+            _boot.Ui.RewardButton.onClick.Invoke();
+            ad.WatchedToTheEnd();
+            yield return null;
+
+            Assert.AreEqual(GameState.Countdown, _boot.Game.State);
+            Assert.AreEqual(23, _boot.Game.Score);
+            _boot.Ui.SetCountdown(CountdownClock.FirstDigit);
+            _boot.Juice.Clear();
+            yield return Capture("continue-countdown", SkinShape);
+
+            yield return CaptureWhenPlaying();
+
+            Assert.IsFalse(_boot.Ui.RewardButton.gameObject.activeSelf);
+        }
+
+        IEnumerator CaptureWhenPlaying()
+        {
+            _boot.Game.StartPlaying();
+            _boot.Ui.Show(GameState.Playing);
+            _boot.Ui.SetScore(_boot.Game.Score);
+            _boot.Ui.RefreshHud();
+            _boot.Juice.Clear();
+            yield return Capture("continue-playing", SkinShape);
+
+            _boot.Game.States.Fire(GameTrigger.Crushed);
+            yield return null;
         }
 
         static readonly (string Name, int Width, int Height) SkinShape = ("9x16", 1080, 1920);
@@ -281,9 +361,9 @@ namespace HR.Tests.PlayMode
             Assert.IsTrue(varied, $"{path} is a single flat colour — nothing rendered");
             File.WriteAllBytes(path, readback.EncodeToPNG());
 
-            Object.DestroyImmediate(readback);
+            UnityEngine.Object.DestroyImmediate(readback);
             target.Release();
-            Object.DestroyImmediate(target);
+            UnityEngine.Object.DestroyImmediate(target);
         }
     }
 }
