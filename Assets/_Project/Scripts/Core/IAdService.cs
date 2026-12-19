@@ -8,6 +8,10 @@ namespace HR.Core
 
         bool PrivacyOptionsRequired { get; }
 
+        bool Quiet { get; set; }
+
+        double MrecHeightPx { get; }
+
         event Action RewardedEarned;
 
         event Action RewardedClosed;
@@ -15,6 +19,10 @@ namespace HR.Core
         void Initialise(Action done);
 
         bool TryShowRewarded();
+
+        void ShowMrec(double centreXPx, double centreYPxFromTop);
+
+        void HideMrec();
 
         void OpenPrivacyOptions();
 

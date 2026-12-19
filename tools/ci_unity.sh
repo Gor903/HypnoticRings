@@ -3,6 +3,7 @@
 #
 #   tools/ci_unity.sh tests [both|full]   tools/run_tests.sh under a CI licence
 #   tools/ci_unity.sh release             bridge removed, signed .aab built, then read by verify_artifact.sh
+#   tools/ci_unity.sh shots [filter]      Art captures under Xvfb and Mesa, frames in $HR_ARTIFACTS/screenshots
 #
 # Activation mirrors GameCI: a Personal .ulf carries its serial in DeveloperData, and the serial
 # activates through -serial like a paid one. See D-141.
@@ -11,8 +12,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 job="${1:-}"; shift || true
 case "$job" in
-  tests|release) ;;
-  *) echo "usage: $0 tests [both|full] | release" >&2; exit 2 ;;
+  tests|release|shots) ;;
+  *) echo "usage: $0 tests [both|full] | release | shots [filter]" >&2; exit 2 ;;
 esac
 
 need=""
@@ -89,7 +90,25 @@ release() {
   "$PROJECT_ROOT/tools/verify_artifact.sh" "$BUILD_DIR/hypnoticrings.aab"
 }
 
+shots() {
+  local filter="${1:-HR.Tests.PlayMode.UiScreenshotTests}"
+  apt-get update -qq >/dev/null && apt-get install -y -qq xvfb libgl1-mesa-dri libglu1-mesa >/dev/null \
+    || { fail "could not install Xvfb and Mesa"; return 1; }
+  Xvfb :99 -screen 0 1280x1024x24 >/dev/null 2>&1 &
+  export DISPLAY=:99
+  sleep 2
+
+  run_unity screenshots-ci -force-glcore -runTests -testPlatform PlayMode -testFilter "$filter" \
+    -testResults "$PROJECT_ROOT/.artifacts/tests/screenshots-ci.xml"
+  local code=$?
+  find "$SHOTS_DIR" -name '*.png' | sort | sed "s|^|  frame  |"
+  grep -E "\[HR\]|Exception|Assert" "$LOG_DIR/screenshots-ci.log" | tail -30
+  [ "$(find "$SHOTS_DIR" -name '*.png' | wc -l)" -gt 0 ] || { fail "no frames were written"; return 1; }
+  return $code
+}
+
 case "$job" in
   tests)   "$PROJECT_ROOT/tools/run_tests.sh" "${1:-both}" ;;
   release) release ;;
+  shots)   shots "${1:-}" ;;
 esac
