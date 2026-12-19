@@ -85,6 +85,8 @@ release() {
     grep -n -i -E "What went wrong|FAILURE:|BuildFailedException|Gradle build failed|error:|Could not (resolve|find)|> " "$LOG_DIR/build-release.log" \
       | grep -v -i "pass[a-z]*[:=]" | head -60
     grep -i -E "keystore|keyalias|signing" "$LOG_DIR/build-release.log" | grep -v -i "pass[a-z]*[:=]" | head -30
+    grep -n -B40 -A5 "build target was unsupported" "$LOG_DIR/build-release.log" | grep -v -i "pass[a-z]*[:=]" | head -60
+    grep -n -i -E "error CS[0-9]+|switching platform|SwitchActiveBuildTarget|PlaybackEngines|AndroidPlayer|not installed" "$LOG_DIR/build-release.log" | head -30
     return 1
   }
   "$PROJECT_ROOT/tools/verify_artifact.sh" "$BUILD_DIR/hypnoticrings.aab"
