@@ -127,6 +127,7 @@ namespace HR.Gameplay
             _rings.Clear();
 
             _generator = new RingGenerator(seed);
+            UserAngleDeg = 0.0;
             _nextSpawnIndex = 0;
             PassedCount = 0;
             _lastPassedIndex = -1;

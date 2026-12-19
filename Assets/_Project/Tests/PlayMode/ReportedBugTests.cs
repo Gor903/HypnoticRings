@@ -108,6 +108,26 @@ namespace HR.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator A_new_run_does_not_inherit_the_last_runs_turn()
+        {
+            _tunnel.UserAngleDeg = 120.0;
+            _tunnel.Step(Dt);
+            yield return null;
+
+            _tunnel.BeginRun(seed: 9);
+            Assert.AreEqual(0.0, _tunnel.UserAngleDeg,
+                "the new run kept the angle the last run ended on");
+
+            _tunnel.Step(Dt);
+            foreach (var ring in _tunnel.Rings)
+            {
+                double spin = System.Math.Abs(ring.AutoSpinDeg) * Dt + 0.001;
+                Assert.LessOrEqual(System.Math.Abs(ring.TotalRotationDeg), spin,
+                    "the first step of a new run swung the rings to the last run's angle");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator A_ball_that_got_outside_the_tunnel_still_meets_a_wall()
         {
             double outermost = 0.0;
