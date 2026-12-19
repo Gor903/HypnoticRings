@@ -77,6 +77,8 @@ namespace HR.Gameplay
         public float pullPerStep = 4.05f;
         [Tooltip("Highest retraction any table row may ask for. The row itself sets the live ceiling.")]
         public float maxCompressionSpeed = 5.0f;
+        [Tooltip("Seconds over which a rise in retraction speed eases in. A slowdown is immediate.")]
+        public float pullEaseSeconds = 0.3f;
 
         [Header("Gaps")]
         [Tooltip("Narrowest clear opening that still admits the ball. A shrinking ring never cuts less.")]
