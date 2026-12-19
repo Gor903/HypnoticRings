@@ -382,9 +382,10 @@ namespace HR.App
 
         public bool ContinueRun(in RunSnapshot snapshot)
         {
-            if (_game == null || !_game.Continue(snapshot)) return false;
+            if (_game == null || _game.State != GameState.GameOver) return false;
 
             ResetWorld();
+            if (!_game.Continue(snapshot)) return false;
 
             _ui.SetScore(_game.Score);
             _ui.RefreshHud();
@@ -484,8 +485,8 @@ namespace HR.App
             _ui.AwardsThemes = rules.AwardsThemes;
             _continuesUsed = 0;
 
-            _game.StartRun(seed == 0 ? UnityEngine.Random.Range(1, int.MaxValue) : seed);
             ResetWorld();
+            _game.StartRun(seed == 0 ? UnityEngine.Random.Range(1, int.MaxValue) : seed);
 
             _ui.SetScore(0);
             _ui.RefreshHud();
