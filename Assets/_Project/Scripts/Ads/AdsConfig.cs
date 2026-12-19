@@ -7,14 +7,25 @@ namespace HR.Ads
     {
         public const string TestRewardedUnit = "ca-app-pub-3940256099942544/5224354917";
 
+        public const string TestMrecUnit = "ca-app-pub-3940256099942544/6300978111";
+
         public bool useTestUnits = true;
 
         public string rewardedUnitId = string.Empty;
 
+        public string mrecUnitId = string.Empty;
+
         public bool rewardedContinue = true;
+
+        public bool mrecAtRest = true;
 
         public string Rewarded => useTestUnits ? TestRewardedUnit : rewardedUnitId;
 
-        public bool Ready => useTestUnits || !string.IsNullOrEmpty(rewardedUnitId);
+        public string Mrec => useTestUnits ? TestMrecUnit : mrecUnitId;
+
+        public bool Ready =>
+            useTestUnits
+            || (!string.IsNullOrEmpty(rewardedUnitId)
+                && (!mrecAtRest || !string.IsNullOrEmpty(mrecUnitId)));
     }
 }

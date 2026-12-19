@@ -93,8 +93,6 @@ namespace HR.Core
             LastPerceivedErrorDeg = 0.0;
         }
 
-        public double DriftEstimateDeg => _driftEstimate;
-
         void UpdateDrift(int index, double dt)
         {
             if (_count < 2) return;
