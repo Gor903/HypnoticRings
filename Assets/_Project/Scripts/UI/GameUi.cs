@@ -22,6 +22,7 @@ namespace HR.UI
         public event Action ResetProgressConfirmed;
         public event Action RewardPressed;
         public event Action PrivacyPressed;
+        public event Action PolicyPressed;
         public event Action<Theme> ThemeChosen;
         public event Action SettingsChanged;
 

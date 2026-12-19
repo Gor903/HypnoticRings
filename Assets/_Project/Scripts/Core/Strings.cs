@@ -68,6 +68,7 @@ namespace HR.Core
                 ["common.no"] = "Нет",
                 ["common.back"] = "Назад",
                 ["set.privacy"] = "Параметры конфиденциальности",
+                ["set.policy"] = "Политика конфиденциальности",
                 ["over.continue"] = "▶ Продолжить · реклама",
             };
 
@@ -122,6 +123,7 @@ namespace HR.Core
                 ["common.no"] = "No",
                 ["common.back"] = "Back",
                 ["set.privacy"] = "Privacy settings",
+                ["set.policy"] = "Privacy policy",
                 ["over.continue"] = "▶ Continue · ad",
             };
 
