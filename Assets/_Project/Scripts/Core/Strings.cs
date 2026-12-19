@@ -55,6 +55,7 @@ namespace HR.Core
                 ["set.sensitivity"] = "Чувствительность",
                 ["set.invert"] = "Инверсия вращения",
                 ["set.vibration"] = "Вибрация",
+                ["set.fps60"] = "60 кадров/с",
                 ["set.lowfx"] = "Снизить эффекты",
                 ["set.language"] = "Язык",
                 ["set.lang.auto"] = "Авто",
@@ -63,17 +64,11 @@ namespace HR.Core
                 ["set.lang.en"] = "English",
                 ["set.reset"] = "Сбросить прогресс",
                 ["set.reset.confirm"] = "Сбросить рекорд и настройки?",
-                ["set.about"] = "Об игре",
                 ["common.yes"] = "Да",
                 ["common.no"] = "Нет",
                 ["common.back"] = "Назад",
-                ["about.body"] = "Игра работает без интернета. С сетью на паузе и после проигрыша "
-                                 + "показывается реклама, а за просмотр ролика можно продолжить забег. "
-                                 + "Покупок нет.",
                 ["set.privacy"] = "Параметры конфиденциальности",
                 ["over.continue"] = "▶ Продолжить · реклама",
-                ["about.privacy"] = "Политика конфиденциальности",
-                ["about.fonts"] = "Шрифты: Unbounded и Manrope (SIL OFL 1.1)",
             };
 
             English = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -115,6 +110,7 @@ namespace HR.Core
                 ["set.sensitivity"] = "Sensitivity",
                 ["set.invert"] = "Invert rotation",
                 ["set.vibration"] = "Vibration",
+                ["set.fps60"] = "60 FPS",
                 ["set.lowfx"] = "Reduce effects",
                 ["set.language"] = "Language",
                 ["set.lang.auto"] = "Auto",
@@ -122,17 +118,11 @@ namespace HR.Core
                 ["set.lang.en"] = "English",
                 ["set.reset"] = "Reset progress",
                 ["set.reset.confirm"] = "Reset best score and settings?",
-                ["set.about"] = "About",
                 ["common.yes"] = "Yes",
                 ["common.no"] = "No",
                 ["common.back"] = "Back",
-                ["about.body"] = "The game works offline. With a connection, the pause and "
-                                 + "game over screens show an ad, and watching a video after losing "
-                                 + "continues the run. No purchases.",
                 ["set.privacy"] = "Privacy settings",
                 ["over.continue"] = "▶ Continue · ad",
-                ["about.privacy"] = "Privacy policy",
-                ["about.fonts"] = "Fonts: Unbounded and Manrope (SIL OFL 1.1)",
             };
 
             Current = Language.English;

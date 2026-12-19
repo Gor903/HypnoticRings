@@ -270,46 +270,42 @@ namespace HR.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator About_opens_shows_the_real_text_and_closes()
+        public IEnumerator The_60_fps_toggle_switches_the_frame_rate_and_is_saved()
         {
             var settings = _boot.Ui.ScreenFor(GameState.Settings);
-            var about = FindByName(settings, "About");
-            Assert.IsNotNull(about, "the settings screen has no About panel");
-            Assert.IsFalse(about.gameObject.activeSelf, "About should start closed");
+            Toggle smooth = null;
+            foreach (var toggle in settings.GetComponentsInChildren<Toggle>(includeInactive: true))
+                if (toggle.name == "set.fps60") smooth = toggle;
 
-            Press(settings.gameObject, "set.about");
+            Assert.IsNotNull(smooth, "the settings screen has no 60 fps toggle");
+            Assert.IsFalse(_boot.Settings.smoothFrames, "60 fps should start off");
+            Assert.AreEqual(_boot.Config.standardFrameRate, _boot.TargetFrameRate);
+
+            smooth.isOn = true;
             yield return null;
-            Assert.IsTrue(about.gameObject.activeSelf, "pressing About opened nothing");
 
-            bool hasBody = false;
-            bool hasVersion = false;
-            foreach (var text in about.GetComponentsInChildren<Text>(includeInactive: true))
-            {
-                hasBody |= text.text == Strings.Get("about.body");
-                hasVersion |= text.text == Application.version;
-            }
+            Assert.IsTrue(_boot.Settings.smoothFrames, "the toggle did not reach the settings");
+            Assert.AreEqual(_boot.Config.smoothFrameRate, _boot.TargetFrameRate,
+                "turning 60 fps on did not change the target frame rate");
 
-            Assert.IsTrue(hasBody, "About does not show the text the contract specifies");
-            Assert.IsTrue(hasVersion, $"About does not show the version '{Application.version}'");
+            string path = Path.Combine(_directory, SaveService.FileName);
+            Assert.IsTrue(new SaveService(path).Load().smoothFrames, "the choice did not survive a reload");
 
-            Press(about.gameObject, "common.back");
+            smooth.isOn = false;
             yield return null;
-            Assert.IsFalse(about.gameObject.activeSelf, "Back did not close About");
+
+            Assert.AreEqual(_boot.Config.standardFrameRate, _boot.TargetFrameRate,
+                "turning 60 fps off did not bring the frame rate back");
         }
 
         [UnityTest]
-        public IEnumerator Leaving_settings_closes_whatever_was_open_over_it()
+        public IEnumerator Settings_has_no_About()
         {
             var settings = _boot.Ui.ScreenFor(GameState.Settings);
-            Press(settings.gameObject, "set.about");
+            Assert.IsNull(FindByName(settings, "About"), "the About panel is still built");
+            foreach (var button in settings.GetComponentsInChildren<Button>(includeInactive: true))
+                Assert.AreNotEqual("set.about", button.name, "the About link is still on Settings");
             yield return null;
-
-            _boot.Ui.Show(GameState.Menu);
-            yield return null;
-
-            var about = FindByName(settings, "About");
-            Assert.IsFalse(about.gameObject.activeSelf,
-                "About survived a screen change and would reappear over Settings");
         }
 
         double QuarterTurnOfAFinger()
