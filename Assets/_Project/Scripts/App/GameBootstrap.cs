@@ -528,6 +528,7 @@ namespace HR.App
 
             if (_game.State == GameState.Countdown)
             {
+                _input.ResetAngle();
                 TickCountdown(Time.deltaTime);
                 return;
             }
