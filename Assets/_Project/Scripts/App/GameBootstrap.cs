@@ -162,6 +162,7 @@ namespace HR.App
                 config.scorePulseScale, config.scorePulseSeconds, config.transitionSeconds);
 
             ApplyEffectSettings();
+            ApplyFrameRate();
 
             _back = new AndroidBackButton();
             _back.Pressed += SystemBack;
@@ -209,6 +210,7 @@ namespace HR.App
             {
                 _audio.ApplySettings();
                 ApplyEffectSettings();
+                ApplyFrameRate();
                 Strings.Apply(_settings.Language, DeviceLanguage());
                 _input.Initialise(config.ToGestureSettings(_settings.sensitivity, _settings.invertRotation), _camera);
                 Persist();
@@ -219,6 +221,7 @@ namespace HR.App
                 _game.ScoreKeeper.ResetProgress();
                 _settings = SaveData.Defaults();
                 _saves.Save(_settings);
+                ApplyFrameRate();
                 ApplyLook(_settings.Theme);
                 _ui.RefreshStrings();
             };
@@ -319,6 +322,7 @@ namespace HR.App
         {
             _ui.RewardPressed += ShowRewardedAd;
             _ui.PrivacyPressed += () => _ads.OpenPrivacyOptions();
+            _ui.PolicyPressed += () => Application.OpenURL(config.privacyPolicyUrl);
         }
 
         void ShowRewardedAd()
@@ -407,6 +411,17 @@ namespace HR.App
 
             if (!flying) return;
             if (_ball != null) _ball.SetFrozen(false);
+        }
+
+        public int TargetFrameRate { get; private set; }
+
+        void ApplyFrameRate()
+        {
+            TargetFrameRate = _settings.smoothFrames ? config.smoothFrameRate : config.standardFrameRate;
+            if (!Application.isMobilePlatform) return;
+
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = TargetFrameRate;
         }
 
         void ApplyEffectSettings()

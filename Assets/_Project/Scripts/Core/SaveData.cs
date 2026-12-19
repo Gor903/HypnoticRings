@@ -29,6 +29,7 @@ namespace HR.Core
         public bool invertRotation;
         public bool vibrationEnabled;
         public bool reduceEffects;
+        public bool smoothFrames;
 
         public int language;
 
@@ -51,6 +52,7 @@ namespace HR.Core
             invertRotation = false,
             vibrationEnabled = true,
             reduceEffects = false,
+            smoothFrames = false,
             language = (int)LanguageSetting.Auto,
             hintSeen = false,
         };

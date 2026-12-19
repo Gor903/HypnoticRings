@@ -124,6 +124,13 @@ namespace HR.Gameplay
         public int vibratePassMs = 20;
         public int vibrateLoseMs = 60;
 
+        [Header("Frame rate — the player picks in Settings")]
+        public int standardFrameRate = 30;
+        public int smoothFrameRate = 60;
+
+        [Header("Links")]
+        public string privacyPolicyUrl = "https://gor903.github.io/HypnoticRings/privacy/";
+
         [Header("Compression strategy — chosen by the phase 1 benchmark")]
         public CompressionMode compressionMode = CompressionMode.RebuildOnThreshold;
         [Tooltip("Radius change that triggers a rebuild in RebuildOnThreshold mode.")]
