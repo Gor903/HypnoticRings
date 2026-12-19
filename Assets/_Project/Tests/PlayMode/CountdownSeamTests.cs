@@ -88,7 +88,8 @@ namespace HR.Tests.PlayMode
             Dictionary<RingController, Pose> before = null;
             float beforeTime = 0f;
 
-            for (int frame = 0; frame < 2000 && _boot.Game.State == GameState.Countdown; frame++)
+            float deadline = Time.realtimeSinceStartup + 15f;
+            while (_boot.Game.State == GameState.Countdown && Time.realtimeSinceStartup < deadline)
             {
                 before = Snapshot();
                 beforeTime = Time.time;
