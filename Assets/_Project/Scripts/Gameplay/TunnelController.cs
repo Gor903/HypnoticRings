@@ -128,6 +128,7 @@ namespace HR.Gameplay
 
             _generator = new RingGenerator(seed);
             UserAngleDeg = 0.0;
+            LastCompressionSpeed = 0.0;
             _nextSpawnIndex = 0;
             PassedCount = 0;
             _lastPassedIndex = -1;
@@ -226,9 +227,13 @@ namespace HR.Gameplay
 
             double ceiling = Math.Max(_difficulty.MaxCompressionSpeed, BaseCompressionSpeed);
 
-            LastCompressionSpeed = TunnelMath.CompressionSpeed(
+            double wanted = TunnelMath.CompressionSpeed(
                 BaseCompressionSpeed, TunnelMath.PullFor(_settings.PullPerStep, StepNow), ceiling,
                 ballRingRadius, _settings.TargetRadius);
+
+            double current = LastCompressionSpeed < BaseCompressionSpeed ? BaseCompressionSpeed : LastCompressionSpeed;
+            double ease = _config != null ? _config.pullEaseSeconds : 0.0;
+            LastCompressionSpeed = TunnelMath.EaseSpeedUp(current, wanted, dt, ease);
 
             double delta = LastCompressionSpeed * dt;
             for (int i = 0; i < _rings.Count; i++)
