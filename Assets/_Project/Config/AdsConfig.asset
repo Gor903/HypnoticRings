@@ -17,5 +17,6 @@ MonoBehaviour:
   mrecUnitId: ca-app-pub-2022185303326758/3020294740
   testDeviceIds:
   - 485A02648574077C2BE9049624798F65
+  - 15C4C3C9AA63FA00623905FBEB7E7313
   rewardedContinue: 1
   mrecAtRest: 1
