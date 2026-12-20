@@ -299,6 +299,15 @@ namespace HR.Tests.PlayMode
         }
 
         [Test]
+        public void The_game_has_exactly_one_audio_listener()
+        {
+            var listeners = Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
+            Assert.AreEqual(1, listeners.Length,
+                "without an AudioListener Unity plays no music and no sound at all");
+            Assert.IsTrue(listeners[0].isActiveAndEnabled);
+        }
+
+        [Test]
         public void Settings_links_the_privacy_policy()
         {
             var settings = _boot.Ui.ScreenFor(GameState.Settings);
