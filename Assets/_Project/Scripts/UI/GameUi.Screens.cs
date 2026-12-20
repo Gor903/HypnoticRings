@@ -390,9 +390,8 @@ namespace HR.UI
             gap.transform.SetParent(column.transform, false);
             ((RectTransform)gap.transform).sizeDelta = new Vector2(0f, SettingsFooterGap);
 
-            var links = UiBuilder.CreateRow("Links", column.transform);
-            Link(links.transform, "set.reset", ShowResetConfirm);
-            Button(links.transform, "common.back", () => BackPressed?.Invoke());
+            Button(column.transform, "set.reset", ShowResetConfirm);
+            Button(column.transform, "common.back", () => BackPressed?.Invoke());
 
             BuildResetConfirm(screen);
         }
