@@ -70,7 +70,6 @@ namespace HR.Audio
             return step;
         }
 
-        public void PlayKnock() { if (Ready) Play(_bank.knock); }
         public void PlayClick() { if (Ready) Play(_bank.click); }
 
         public void PlayLose()

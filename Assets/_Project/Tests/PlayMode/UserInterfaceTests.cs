@@ -382,12 +382,22 @@ namespace HR.Tests.PlayMode
             settings.GetWorldCorners(screenCorners);
             Assert.GreaterOrEqual(corners[0].y, screenCorners[0].y - 0.01f, "Back sits below the screen");
 
+            var reset = (RectTransform)Child(settings, "set.reset").transform;
+            var resetCorners = new Vector3[4];
+            reset.GetWorldCorners(resetCorners);
+
             var language = (RectTransform)Child(settings, "set.language").transform;
             var languageCorners = new Vector3[4];
             language.GetWorldCorners(languageCorners);
             float gap = settings.InverseTransformPoint(languageCorners[0]).y
-                        - settings.InverseTransformPoint(corners[1]).y;
-            Assert.GreaterOrEqual(gap, GameUi.SettingsFooterGap, "Back touches the row above it");
+                        - settings.InverseTransformPoint(resetCorners[1]).y;
+            Assert.GreaterOrEqual(gap, GameUi.SettingsFooterGap, "Reset progress touches the row above it");
+
+            float between = settings.InverseTransformPoint(resetCorners[0]).y
+                            - settings.InverseTransformPoint(corners[1]).y;
+            Assert.GreaterOrEqual(between, GameUi.SettingsSpacing - 0.5f, "Reset progress and Back overlap");
+            Assert.AreEqual(back.rect.width, reset.rect.width, 0.5f, "Reset progress and Back differ in width");
+            Assert.AreEqual(back.rect.height, reset.rect.height, 0.5f, "Reset progress and Back differ in height");
         }
 
         [UnityTest]

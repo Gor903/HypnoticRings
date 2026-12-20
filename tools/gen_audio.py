@@ -4,8 +4,14 @@
 Sound is the one asset class a design document cannot hand over, and the two
 usual answers are both bad: a dependency on numpy and scipy for arithmetic this
 simple, or downloaded files with licences nobody checked. Synthesis keeps the
-sound in version control as the twelve lines of maths that made it, and lets a
+sound in version control as the lines of maths that made it, and lets a
 change be a change to a number rather than a hunt for a replacement file.
+
+The author chose the set from a listening page on 20 Dec 2026 (D-150): "Neon
+Drive" synthwave as the bed and marimba for the effects, with no knock when the
+ball strikes a ring. The candidates were drawn with FFT filters; here every
+filter is the matching two-pole biquad, whose magnitude response is the same
+curve, so nothing but stdlib is needed.
 
 Every file is verified after it is written, not merely produced: the peak is
 measured off the samples that went to disk, and loops are checked for the
@@ -21,28 +27,26 @@ import wave
 RATE = 44100
 PEAK_CEILING_DB = -1.0
 
-# The drone is levelled by loudness, not by peak. Normalising a continuous bed to the same
-# peak as a decaying one-shot makes it far louder than one: measured, the drone sat at -9.4
-# dBFS RMS against -11.8 for a pass tone, so at the default music volume it was level with
-# the sound it is supposed to sit underneath, all the time.
-AMBIENT_RMS_DB = -24.0
-
-# The background became rhythmic techno at the author's request (D-148). A beat carries its
-# loudness in transients, so it is levelled higher than the drone was and the peak ceiling
-# still has the last word.
-TECHNO_RMS_DB = -19.0
-TECHNO_BPM = 126
-TECHNO_BARS = 16
+# A beat carries its loudness in transients, so the bed is levelled by RMS and the
+# peak ceiling still has the last word (D-148).
+MUSIC_RMS_DB = -19.0
+MUSIC_BPM = 100
+MUSIC_BARS = 16
 
 OUT_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "Assets", "_Project", "Audio",
 )
 
-# Minor pentatonic on A, then the octave. CONTRACT.md G-13 caps the streak at
-# one octave, so this list is the whole ladder a run can climb. An octave above
-# the stabs of the techno bed (A3..E4), which would otherwise swallow it (D-148).
-PENTATONIC_HZ = [440.00, 523.25, 587.33, 659.26, 783.99, 880.00]
+# Minor pentatonic on E, then the octave: the key of the bed (E minor). CONTRACT.md
+# G-13 caps the streak at one octave, so this list is the whole ladder a run can climb.
+PENTATONIC_MIDI = [64, 67, 69, 71, 74, 76]
+LOSE_MIDI = [71, 67, 64, 52]
+CLICK_MIDI = 88
+
+PASS_DB = -1.0
+LOSE_DB = -1.0
+CLICK_DB = -6.0
 
 
 def envelope(index, count, attack_s, decay_s, release_s=0.030):
@@ -68,48 +72,6 @@ def envelope(index, count, attack_s, decay_s, release_s=0.030):
     return shape
 
 
-def tone(freq, seconds, attack_s=0.004, decay_s=0.18, partials=(1.0, 2.0, 3.0),
-         weights=(1.0, 0.35, 0.12)):
-    """A struck note: a few partials under one decaying envelope."""
-    count = int(seconds * RATE)
-    out = []
-    for i in range(count):
-        shape = envelope(i, count, attack_s, decay_s)
-        value = 0.0
-        for partial, weight in zip(partials, weights):
-            value += weight * math.sin(2.0 * math.pi * freq * partial * i / RATE)
-        out.append(value * shape)
-    return out
-
-
-def ambient_loop(seconds=8.0, root=110.0):
-    """A drone that loops without a seam, by construction rather than by fade.
-
-    Every partial is an exact integer number of cycles long, so the last sample
-    runs into the first with no step in value or slope. Cross-fading the ends
-    would hide a seam; this one has none to hide.
-    """
-    count = int(seconds * RATE)
-    base = 1.0 / seconds
-
-    # Snapped to the loop's own harmonic grid, which is what keeps the seam shut.
-    voices = []
-    for ratio, weight in ((1.0, 1.0), (1.5, 0.42), (2.0, 0.3), (3.0, 0.14), (4.02, 0.08)):
-        cycles = max(1, round(root * ratio / base))
-        voices.append((cycles * base, weight))
-
-    out = []
-    for i in range(count):
-        phase = i / RATE
-        value = 0.0
-        for freq, weight in voices:
-            value += weight * math.sin(2.0 * math.pi * freq * phase)
-
-        # A slow swell, also an exact whole number of cycles over the loop.
-        value *= 0.75 + 0.25 * math.sin(2.0 * math.pi * 2.0 * base * phase)
-        out.append(value)
-    return out
-
 
 def _lcg(seed):
     state = seed
@@ -118,198 +80,259 @@ def _lcg(seed):
         yield (state / (1 << 30)) - 1.0
 
 
-def techno_loop(bpm=TECHNO_BPM, bars=TECHNO_BARS):
-    """Hypnotic techno in A minor that loops without a seam.
 
-    126 BPM makes a beat exactly 21000 samples, so the loop is a whole number of
-    samples and every event sits on an exact sample. Every voice is rendered as
-    separate notes added into a circular buffer: a tail that runs past the end
-    lands at the start, which is exactly where it would be heard on the next
-    pass, so the seam carries no step. The slow movement (stab filter, hat
-    level) is one whole sine cycle over the loop for the same reason.
-    """
-    beat = int(round(RATE * 60.0 / bpm))
-    step = beat // 4
-    count = beat * 4 * bars
-    out = [0.0] * count
-    duck = [1.0] * count
-    noise = _lcg(424242)
-
-    def add(start, samples, gain=1.0, ducked=False):
-        for k, value in enumerate(samples):
-            index = (start + k) % count
-            out[index] += value * gain * (duck[index] if ducked else 1.0)
-
-    def kick():
-        n = int(0.38 * RATE)
-        res, phase = [], 0.0
-        for i in range(n):
-            t = i / RATE
-            freq = 46.0 + 104.0 * math.exp(-t / 0.035)
-            phase += 2.0 * math.pi * freq / RATE
-            body = math.sin(phase) * math.exp(-t / 0.20)
-            click_ = math.exp(-t / 0.0015) * 0.35
-            res.append(math.tanh(1.6 * (body + click_)))
-        fade = int(0.01 * RATE)
-        for i in range(fade):
-            res[n - 1 - i] *= i / fade
-        return res
-
-    def hat(seconds, decay, seed_noise):
-        n = int(seconds * RATE)
-        res, prev = [], 0.0
-        for i in range(n):
-            white = next(seed_noise)
-            high = white - prev
-            prev = white
-            shape = envelope(i, n, 0.0005, decay, release_s=0.004)
-            res.append(high * shape)
-        return res
-
-    def clap():
-        n = int(0.22 * RATE)
-        res, prev, low = [], 0.0, 0.0
-        for i in range(n):
-            t = i / RATE
-            white = next(noise)
-            low += 0.35 * (white - low)
-            band = low - prev
-            prev = low
-            bursts = sum(math.exp(-(t - d) / 0.006) for d in (0.0, 0.011, 0.022) if t >= d)
-            tail = math.exp(-t / 0.06)
-            res.append(band * (0.6 * bursts + tail) * envelope(i, n, 0.0005, 10.0, 0.01))
-        return res
-
-    def saw_note(freq, seconds, cutoff_hz, decay, detune=0.0, resonance=0.0):
-        n = int(seconds * RATE)
-        res = []
-        p1 = p2 = 0.0
-        low1 = low2 = 0.0
-        for i in range(n):
-            p1 = (p1 + freq / RATE) % 1.0
-            p2 = (p2 + freq * (1.0 + detune) / RATE) % 1.0
-            raw = (2.0 * p1 - 1.0) + ((2.0 * p2 - 1.0) if detune else 0.0)
-            t = i / RATE
-            cut = cutoff_hz * (0.35 + 0.65 * math.exp(-t / (decay * 0.6)))
-            a = 1.0 - math.exp(-2.0 * math.pi * cut / RATE)
-            low1 += a * (raw - low1 + resonance * (low1 - low2))
-            low2 += a * (low1 - low2)
-            res.append(low2 * envelope(i, n, 0.002, decay, release_s=0.01))
-        return res
-
-    bar = beat * 4
-    total_steps = count // step
-
-    kick_s = kick()
-    for b in range(bars * 4):
-        start = b * beat
-        add(start, kick_s, 0.95)
-        for i in range(int(0.30 * RATE)):
-            index = (start + i) % count
-            duck[index] = min(duck[index], 0.25 + 0.75 * (1.0 - math.exp(-i / RATE / 0.07)))
-
-    open_hat = hat(0.16, 0.045, noise)
-    closed = hat(0.05, 0.012, noise)
-    for s in range(total_steps):
-        swell = 0.5 + 0.5 * math.sin(2.0 * math.pi * s / total_steps - math.pi / 2.0)
-        start = s * step
-        if s % 4 == 2:
-            add(start, open_hat, 0.30 + 0.12 * swell)
-        elif s % 2 == 1:
-            add(start, closed, 0.10 + 0.08 * swell)
-        else:
-            add(start, closed, 0.05)
-
-    clap_s = clap()
-    for b in range(bars * 4):
-        if b % 2 == 1:
-            add(b * beat, clap_s, 0.55)
-
-    a1 = 55.0
-    bass_cache = {}
-    bass_line = [0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -2, 0]
-    for s in range(total_steps):
-        if s % 4 == 0:
-            continue
-        semis = bass_line[(s // 4) % len(bass_line)] if s % 4 == 3 else 0
-        if semis not in bass_cache:
-            freq = a1 * math.pow(2.0, semis / 12.0)
-            bass_cache[semis] = saw_note(freq, step / RATE * 0.95, 420.0, 0.06, resonance=0.4)
-        add(s * step, bass_cache[semis], 0.55, ducked=True)
-
-    stab_notes = (220.0, 261.63, 329.63)
-    stab_pattern = (0, 3, 6, 10, 13)
-    for b in range(bars):
-        sweep = 0.5 - 0.5 * math.cos(2.0 * math.pi * b / bars)
-        cutoff = 500.0 + 2600.0 * sweep
-        decay = 0.07 + 0.10 * sweep
-        chord = None
-        for position in stab_pattern:
-            if chord is None:
-                voices = [saw_note(f, 0.26, cutoff, decay, detune=0.006, resonance=0.55)
-                          for f in stab_notes]
-                chord = [sum(v) / 3.0 for v in zip(*voices)]
-            add(b * bar + position * step, chord, 0.42, ducked=True)
-            echo = int(step * 3)
-            add(b * bar + position * step + echo, chord, 0.13, ducked=True)
-
-    arp = (440.0, 523.25, 659.26, 523.25, 783.99, 659.26, 523.25, 587.33)
-    arp_cache = {}
-    for s in range(total_steps):
-        if s % 2 == 0:
-            continue
-        b = s // 16
-        presence = 0.5 - 0.5 * math.cos(2.0 * math.pi * b / bars)
-        if presence < 0.25:
-            continue
-        freq = arp[(s // 2) % len(arp)]
-        if freq not in arp_cache:
-            arp_cache[freq] = saw_note(freq, 0.12, 1800.0, 0.035, resonance=0.3)
-        add(s * step, arp_cache[freq], 0.12 * presence, ducked=True)
-
-    sub = round(a1 * count / RATE) * RATE / count
-    for i in range(count):
-        out[i] += 0.10 * math.sin(2.0 * math.pi * sub * i / RATE) * duck[i]
-
-    return [math.tanh(0.6 * v) for v in out]
+def midi_hz(note):
+    return 440.0 * math.pow(2.0, (note - 69) / 12.0)
 
 
-def knock(seconds=0.08):
-    """Ball against ring: a short wooden tick, pitched above the kick and bass of the
-    techno bed so a strike still reads over the beat (D-148)."""
-    count = int(seconds * RATE)
+def biquad(samples, cutoff_hz, q=0.707, high=False):
+    """RBJ two-pole low- or high-pass."""
+    w = 2.0 * math.pi * min(cutoff_hz, RATE * 0.45) / RATE
+    alpha = math.sin(w) / (2.0 * q)
+    cos_w = math.cos(w)
+    a0 = 1.0 + alpha
+    if high:
+        b0, b1 = (1.0 + cos_w) / 2.0, -(1.0 + cos_w)
+    else:
+        b0, b1 = (1.0 - cos_w) / 2.0, 1.0 - cos_w
+    b0, b1, b2 = b0 / a0, b1 / a0, b0 / a0
+    a1, a2 = -2.0 * cos_w / a0, (1.0 - alpha) / a0
     out = []
-    noise = 0.0
-    # A cheap deterministic noise source, so the same build makes the same file.
-    state = 123456789
-    for i in range(count):
-        state = (1103515245 * state + 12345) % (1 << 31)
-        noise = (state / (1 << 30)) - 1.0
-
-        shape = envelope(i, count, 0.001, 0.014)
-        body = math.sin(2.0 * math.pi * 1250.0 * i / RATE) + 0.5 * math.sin(2.0 * math.pi * 1890.0 * i / RATE)
-        out.append((0.6 * body + 0.3 * noise) * shape)
+    x1 = x2 = y1 = y2 = 0.0
+    for x in samples:
+        y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+        x2, x1, y2, y1 = x1, x, y1, y
+        out.append(y)
     return out
 
 
-def lose(seconds=0.9):
-    """A fall: pitch slides down while the note dies away."""
-    count = int(seconds * RATE)
+def lowpass(samples, cutoff_hz, q=0.707):
+    return biquad(samples, cutoff_hz, q)
+
+
+def highpass(samples, cutoff_hz):
+    return biquad(samples, cutoff_hz, high=True)
+
+
+def bandpass(samples, centre_hz, q=2.0):
+    return highpass(lowpass(samples, centre_hz * 1.3, q), centre_hz * 0.77)
+
+
+def lowpass_loop(samples, cutoff_hz):
+    """A filter over a whole loop, warmed up on its own tail so the seam stays shut."""
+    warm = min(len(samples), 8192)
+    return lowpass(samples[-warm:] + samples, cutoff_hz)[warm:]
+
+
+def shape(count, attack_s, decay_s, release_s=0.01):
+    """Attack, exponential decay and a squared fade to exact silence, as one list."""
+    attack_n = max(1, int(attack_s * RATE))
+    release_n = int(release_s * RATE)
     out = []
-    phase = 0.0
     for i in range(count):
         t = i / RATE
-        freq = 330.0 * math.pow(0.35, t / seconds)
-        phase += 2.0 * math.pi * freq / RATE
-        shape = envelope(i, count, 0.006, 0.42)
-        out.append((math.sin(phase) + 0.3 * math.sin(2.0 * phase)) * shape)
+        value = min(i / attack_n, 1.0) * math.exp(-max(t - attack_s, 0.0) / decay_s)
+        if 0 < release_n < count and i >= count - release_n:
+            value *= ((count - i) / release_n) ** 2
+        out.append(value)
     return out
 
 
-def click(seconds=0.045):
-    """A tap for the interface: short enough to feel like the button, not a note."""
-    return tone(880.0, seconds, attack_s=0.0015, decay_s=0.012,
-                partials=(1.0, 2.5), weights=(1.0, 0.25))
+def times(a, b):
+    return [x * y for x, y in zip(a, b)]
+
+
+def mix(*parts):
+    return [sum(values) for values in zip(*parts)]
+
+
+def scaled(samples, gain):
+    return [s * gain for s in samples]
+
+
+def white(count, noise):
+    return [next(noise) for _ in range(count)]
+
+
+def saw(freq, count, detune_cents, noise):
+    out = [0.0] * count
+    for cents in detune_cents:
+        f = freq * math.pow(2.0, cents / 1200.0) / RATE
+        phase = (next(noise) + 1.0) / 2.0
+        for i in range(count):
+            out[i] += 2.0 * ((phase + i * f) % 1.0) - 1.0
+    return [s / len(detune_cents) for s in out]
+
+
+def pulse(freq, count, width):
+    f = freq / RATE
+    return [1.0 if (i * f) % 1.0 < width else -1.0 for i in range(count)]
+
+
+class Loop:
+    """A circular buffer: a note that runs past the end lands at the start, which is
+    where it would be heard on the next pass, so the seam carries no step."""
+
+    def __init__(self, bpm, bars):
+        self.beat_s = 60.0 / bpm
+        self.beat_n = int(round(self.beat_s * RATE))
+        self.count = self.beat_n * 4 * bars
+        self.buses = {}
+
+    def add(self, bus, samples, beat, gain=1.0):
+        buf = self.buses.setdefault(bus, [0.0] * self.count)
+        start = int(round(beat * self.beat_n))
+        for k, value in enumerate(samples):
+            buf[(start + k) % self.count] += value * gain
+
+    def bus(self, name):
+        return self.buses.get(name, [0.0] * self.count)
+
+    def roll(self, samples, offset):
+        offset %= self.count
+        return samples[-offset:] + samples[:-offset] if offset else list(samples)
+
+
+def echo(loop, samples, delay_s, feedback, taps, tone_hz):
+    out = [0.0] * loop.count
+    current = samples
+    for _ in range(taps):
+        current = scaled(lowpass_loop(loop.roll(current, int(delay_s * RATE)), tone_hz), feedback)
+        out = mix(out, current)
+    return out
+
+
+def room(loop, samples, amount, tone_hz):
+    out = [0.0] * loop.count
+    for ms, gain in ((29, .5), (37, .45), (53, .4), (71, .35), (97, .3),
+                     (131, .25), (173, .2), (229, .16), (307, .12), (409, .09)):
+        out = mix(out, scaled(loop.roll(samples, int(ms * RATE / 1000)), gain))
+    return scaled(lowpass_loop(out, tone_hz), amount)
+
+
+def master(samples, rms_db):
+    mean = sum(samples) / len(samples)
+    centred = [s - mean for s in samples]
+    peak = max(abs(s) for s in centred) or 1.0
+    driven = [math.tanh(s / peak * 1.6) for s in centred]
+    return normalise_rms(driven, rms_db)
+
+
+def kick(noise, start_hz=140.0, end_hz=45.0, decay_s=0.3, click=0.5):
+    count = int(0.45 * RATE)
+    out, phase = [], 0.0
+    body = shape(count, 0.001, decay_s)
+    tick = shape(count, 0.0005, 0.004)
+    hiss = highpass(white(count, noise), 3000.0)
+    for i in range(count):
+        t = i / RATE
+        phase += 2.0 * math.pi * (end_hz + (start_hz - end_hz) * math.exp(-t / 0.03)) / RATE
+        out.append(math.sin(phase) * body[i] + click * hiss[i] * tick[i])
+    return out
+
+
+def snare(noise):
+    count = int(0.5 * RATE)
+    rattle = times(bandpass(white(count, noise), 2500.0, 0.8), shape(count, 0.001, 0.18))
+    body = times([math.sin(2.0 * math.pi * 190.0 * i / RATE) for i in range(count)],
+                 shape(count, 0.001, 0.05))
+    return mix(scaled(rattle, 0.6), scaled(body, 0.5))
+
+
+def hat(noise):
+    count = int(0.06 * RATE)
+    return times(highpass(white(count, noise), 7000.0), shape(count, 0.0005, 0.018))
+
+
+def neon_drive(bpm=MUSIC_BPM, bars=MUSIC_BARS):
+    """Synthwave in E minor: kick on one and three, a big gated snare on two and four,
+    eighth-note bass, a chord pad chopped into sixteenths, and from bar nine a square
+    lead with an echo. 100 BPM makes a beat exactly 26460 samples."""
+    noise = _lcg(1000)
+    loop = Loop(bpm, bars)
+    chords = [[52, 55, 59], [48, 52, 55], [43, 47, 50], [50, 54, 57]]
+    lead = [64, 67, 71, 67, 74, 71, 67, 64]
+
+    kick_s, snare_s, hat_s = kick(noise), snare(noise), hat(noise)
+    bass_n, pad_n, lead_n = int(0.28 * RATE), int(4 * loop.beat_s * RATE), int(0.2 * RATE)
+    bass_env, pad_env, lead_env = shape(bass_n, 0.003, 0.2), shape(pad_n, 0.3, 3.0, 0.2), shape(lead_n, 0.005, 0.12)
+    bass_cache, lead_cache = {}, {}
+
+    for bar in range(bars):
+        chord = chords[bar % 4]
+        root = chord[0] - 12
+        if root not in bass_cache:
+            bass_cache[root] = times(lowpass(saw(midi_hz(root), bass_n, (-5, 5), noise), 900.0, 1.5), bass_env)
+        for b in range(4):
+            beat = bar * 4 + b
+            if b in (0, 2):
+                loop.add("kick", kick_s, beat, 2.0)
+            else:
+                loop.add("snare", snare_s, beat, 0.8)
+            for half in (0.0, 0.5):
+                loop.add("hat", hat_s, beat + half, 0.25)
+                loop.add("bass", bass_cache[root], beat + half, 0.5)
+
+        pad = [0.0] * pad_n
+        for note in chord:
+            pad = mix(pad, lowpass(saw(midi_hz(note), pad_n, (-10, 0, 10), noise), 2200.0, 0.9))
+        loop.add("pad", times(pad, pad_env), bar * 4, 0.12)
+
+        if bar >= bars // 2:
+            for s in range(8):
+                note = lead[(s + bar) % 8]
+                if note not in lead_cache:
+                    lead_cache[note] = times(lowpass(pulse(midi_hz(note), lead_n, 0.4), 2800.0), lead_env)
+                loop.add("lead", lead_cache[note], bar * 4 + s * 0.5, 0.14)
+
+    sixteenth = loop.beat_n / 4.0
+    duck = [1.0 - 0.45 * math.exp(-(i % loop.beat_n) / RATE / 0.14) for i in range(loop.count)]
+    gate = [0.55 + 0.45 * ((i % sixteenth) < sixteenth / 2.0) for i in range(loop.count)]
+
+    lead_bus = loop.bus("lead")
+    lead_bus = mix(lead_bus, echo(loop, lead_bus, loop.beat_s * 0.75, 0.4, 4, 3000.0))
+    snare_bus = loop.bus("snare")
+    snare_bus = mix(snare_bus, room(loop, snare_bus, 0.9, 5000.0))
+
+    bed = mix(loop.bus("bass"), times(loop.bus("pad"), gate), lead_bus)
+    out = mix(loop.bus("kick"), scaled(snare_bus, 0.6), scaled(loop.bus("hat"), 0.6), times(bed, duck))
+    return master(out, MUSIC_RMS_DB)
+
+
+def fade_out(samples, release_s=0.015):
+    count = int(release_s * RATE)
+    out = list(samples)
+    for i in range(count):
+        out[len(out) - count + i] *= ((count - i) / count) ** 2
+    return out
+
+
+def mallet(freq, seconds=0.6):
+    """A marimba bar: the fundamental rings, the fourth and the tenth partial only knock."""
+    count = int(seconds * RATE)
+    out = []
+    for i in range(count):
+        t = i / RATE
+        value = (math.sin(2.0 * math.pi * freq * t) * math.exp(-t / 0.18)
+                 + 0.5 * math.sin(2.0 * math.pi * freq * 4.0 * t) * math.exp(-t / 0.03)
+                 + 0.15 * math.sin(2.0 * math.pi * freq * 9.9 * t) * math.exp(-t / 0.01))
+        out.append(value * min(i / (0.001 * RATE), 1.0))
+    return fade_out(out)
+
+
+def lose():
+    """A falling marimba run down to the low tonic."""
+    out = [0.0] * int(1.2 * RATE)
+    for k, note in enumerate(LOSE_MIDI):
+        bar = mallet(midi_hz(note), 0.7)
+        start = int(k * 0.13 * RATE)
+        for i, value in enumerate(bar):
+            out[start + i] += value
+    return fade_out(out)
+
+
+def click():
+    return mallet(midi_hz(CLICK_MIDI), 0.06)
 
 
 def normalise(samples, ceiling_db=PEAK_CEILING_DB):
@@ -331,6 +354,7 @@ def normalise_rms(samples, target_db, ceiling_db=PEAK_CEILING_DB):
         gain *= ceiling / peak
 
     return [s * gain for s in samples]
+
 
 
 def write_wav(path, samples):
@@ -377,25 +401,22 @@ def verify(path, looping):
     return peak_db, rms_db, problems
 
 
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
 
-    jobs = [("ambient", normalise_rms(techno_loop(), TECHNO_RMS_DB), True),
-            ("knock", knock(), False),
-            ("lose", lose(), False), ("click", click(), False)]
-
-    for step, freq in enumerate(PENTATONIC_HZ):
-        jobs.append((f"pass-{step}", tone(freq, 0.40, decay_s=0.14,
-                                          partials=(1.0, 2.0, 3.0, 4.0),
-                                          weights=(1.0, 0.45, 0.2, 0.08)), False))
+    jobs = [("ambient", neon_drive(), True),
+            ("lose", normalise(lose(), LOSE_DB), False),
+            ("click", normalise(click(), CLICK_DB), False)]
+    for step, note in enumerate(PENTATONIC_MIDI):
+        jobs.append((f"pass-{step}", normalise(mallet(midi_hz(note)), PASS_DB), False))
 
     total_bytes = 0
     failures = 0
 
     for name, samples, looping in jobs:
         path = os.path.join(OUT_DIR, name + ".wav")
-        # The drone arrives already levelled; everything else is brought up to the ceiling.
-        total_bytes += write_wav(path, samples if name == "ambient" else normalise(samples))
+        total_bytes += write_wav(path, samples)
 
         peak_db, rms_db, problems = verify(path, looping)
         mark = "ok   " if not problems else "FAIL "
