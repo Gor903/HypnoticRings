@@ -58,6 +58,7 @@ namespace HR.UI
         }
 
         public const float SettingsSpacing = 12f;
+        public const float SettingsFooterGap = 32f;
 
         public const float MenuEmblemSize = 300f;
         public const float MenuHeroSpacing = 24f;
@@ -384,6 +385,10 @@ namespace HR.UI
 
             _privacyLink = Link(column.transform, "set.privacy", () => PrivacyPressed?.Invoke());
             _privacyLink.gameObject.SetActive(false);
+
+            var gap = new GameObject("FooterGap", typeof(RectTransform));
+            gap.transform.SetParent(column.transform, false);
+            ((RectTransform)gap.transform).sizeDelta = new Vector2(0f, SettingsFooterGap);
 
             var links = UiBuilder.CreateRow("Links", column.transform);
             Link(links.transform, "set.reset", ShowResetConfirm);
