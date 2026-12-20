@@ -410,48 +410,6 @@ namespace HR.UI
             return layout;
         }
 
-        public static VerticalLayoutGroup CreateScrollColumn(string name, Transform parent,
-                                                             float spacing = 28f)
-        {
-            var viewGo = new GameObject(name, typeof(RectTransform), typeof(ScrollRect),
-                                        typeof(RectMask2D), typeof(ScrollCentering));
-            viewGo.transform.SetParent(parent, false);
-            var viewRect = (RectTransform)viewGo.transform;
-            Stretch(viewRect);
-
-            var contentGo = new GameObject("Content", typeof(RectTransform),
-                                           typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
-            contentGo.transform.SetParent(viewGo.transform, false);
-            var contentRect = (RectTransform)contentGo.transform;
-            contentRect.anchorMin = new Vector2(0f, 1f);
-            contentRect.anchorMax = new Vector2(1f, 1f);
-            contentRect.pivot = new Vector2(0.5f, 1f);
-            contentRect.offsetMin = Vector2.zero;
-            contentRect.offsetMax = Vector2.zero;
-
-            var layout = contentGo.GetComponent<VerticalLayoutGroup>();
-            layout.spacing = spacing;
-            layout.padding = new RectOffset(64, 64, 64, 64);
-            layout.childAlignment = TextAnchor.UpperCenter;
-            layout.childControlHeight = false;
-            layout.childControlWidth = true;
-            layout.childForceExpandHeight = false;
-            layout.childForceExpandWidth = true;
-
-            contentGo.GetComponent<ContentSizeFitter>().verticalFit =
-                ContentSizeFitter.FitMode.PreferredSize;
-
-            var scroll = viewGo.GetComponent<ScrollRect>();
-            scroll.content = contentRect;
-            scroll.viewport = viewRect;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Elastic;
-            scroll.scrollSensitivity = 40f;
-
-            return layout;
-        }
-
         public static HorizontalLayoutGroup CreateRow(string name, Transform parent,
                                                       float height = TouchTarget,
                                                       float spacing = 24f)

@@ -22,7 +22,6 @@ namespace HR.UI
         public event Action ResetProgressConfirmed;
         public event Action RewardPressed;
         public event Action PrivacyPressed;
-        public event Action PolicyPressed;
         public event Action QuitConfirmed;
         public event Action<Theme> ThemeChosen;
         public event Action SettingsChanged;
@@ -418,8 +417,6 @@ namespace HR.UI
         public const float PauseButtonSize = UiBuilder.TouchTarget;
 
         public const float PauseInset = 28f;
-
-        const float GroupGap = 28f;
 
         const float RowInset = 32f;
 
