@@ -381,6 +381,13 @@ namespace HR.Tests.PlayMode
             var screenCorners = new Vector3[4];
             settings.GetWorldCorners(screenCorners);
             Assert.GreaterOrEqual(corners[0].y, screenCorners[0].y - 0.01f, "Back sits below the screen");
+
+            var language = (RectTransform)Child(settings, "set.language").transform;
+            var languageCorners = new Vector3[4];
+            language.GetWorldCorners(languageCorners);
+            float gap = settings.InverseTransformPoint(languageCorners[0]).y
+                        - settings.InverseTransformPoint(corners[1]).y;
+            Assert.GreaterOrEqual(gap, GameUi.SettingsFooterGap, "Back touches the row above it");
         }
 
         [UnityTest]
