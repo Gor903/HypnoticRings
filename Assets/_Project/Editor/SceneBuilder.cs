@@ -37,7 +37,7 @@ namespace HR.Editor
         static void BuildMain()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CreateCamera("Main Camera");
+            CreateCamera("Main Camera").gameObject.AddComponent<AudioListener>();
 
             var go = new GameObject("Game");
             var bootstrap = go.AddComponent<HR.App.GameBootstrap>();

@@ -14,14 +14,31 @@ namespace HR.UI
             _screens[GameState.Menu] = screen;
             Plate(GameState.Menu, new Color(1f, 1f, 1f, 0.88f));
 
-            var column = UiBuilder.CreateColumn("Column", screen);
+            var hero = UiBuilder.CreateColumn("Hero", screen, MenuHeroSpacing);
+            hero.padding = new RectOffset(0, 0, 0, 0);
+            var heroRect = (RectTransform)hero.transform;
+            heroRect.offsetMin = new Vector2(0f, MenuColumnHeight);
 
-            var title = Label(column.transform, "app.title", UiBuilder.TitleSize, FontRole.Display);
-            _menuBestLabel = UiBuilder.CreateLabel("Best", column.transform, string.Empty, UiBuilder.BodySize);
+            _menuEmblem = MenuEmblem.Create(hero.transform, MenuEmblemSize, _tinted, _scrims, out var ball);
+            _accents.Add(ball);
+
+            var title = Label(hero.transform, "app.title", UiBuilder.TitleSize, FontRole.Display);
+            _menuBestLabel = UiBuilder.CreateLabel("Best", hero.transform, string.Empty, UiBuilder.BodySize);
             Track(_menuBestLabel);
 
+            var column = UiBuilder.CreateColumn("Column", screen, MenuSpacing);
+            column.childAlignment = TextAnchor.LowerCenter;
+            column.padding = new RectOffset(column.padding.left, column.padding.right,
+                                            0, (int)MenuBottomPadding);
+            var columnRect = (RectTransform)column.transform;
+            columnRect.anchorMin = Vector2.zero;
+            columnRect.anchorMax = new Vector2(1f, 0f);
+            columnRect.pivot = new Vector2(0.5f, 0f);
+            columnRect.offsetMin = Vector2.zero;
+            columnRect.offsetMax = new Vector2(0f, MenuColumnHeight);
+
             Button(column.transform, "menu.play", () => PlayPressed?.Invoke(),
-                   UiBuilder.TouchTarget * 1.6f, primary: true);
+                   MenuPlayHeight, primary: true);
 
             _hardcoreButton = Button(column.transform, "menu.hardcore",
                                      () => HardcorePressed?.Invoke());
@@ -33,8 +50,44 @@ namespace HR.UI
             Button(utilities.transform, "menu.themes", () => ThemesPressed?.Invoke());
             Button(utilities.transform, "menu.settings", () => SettingsPressed?.Invoke());
 
+            Link(column.transform, "menu.quit", ShowQuitConfirm);
+
             Track(title);
+
+            BuildQuitConfirm(screen);
         }
+
+        public const float SettingsSpacing = 12f;
+
+        public const float MenuEmblemSize = 300f;
+        public const float MenuHeroSpacing = 24f;
+        public const float MenuSpacing = 20f;
+        public const float MenuBottomPadding = 48f;
+        public const float MenuPlayHeight = UiBuilder.TouchTarget * 1.3f;
+        public const float MenuLockLabelHeight = 64f;
+        public const float MenuColumnHeight = MenuBottomPadding + MenuPlayHeight
+                                              + UiBuilder.TouchTarget * 3f + MenuLockLabelHeight
+                                              + MenuSpacing * 4f;
+
+        void BuildQuitConfirm(Transform parent)
+        {
+            _quitPanel = UiBuilder.CreatePanel("ConfirmQuit", parent, new Color(1f, 1f, 1f, 0.97f));
+            Scrim(_quitPanel);
+
+            var column = UiBuilder.CreateColumn("Column", _quitPanel);
+            Track(Label(column.transform, "menu.quit.confirm", UiBuilder.BodySize));
+
+            Button(column.transform, "common.no", () => _quitPanel.gameObject.SetActive(false));
+            Button(column.transform, "common.yes", () =>
+            {
+                _quitPanel.gameObject.SetActive(false);
+                QuitConfirmed?.Invoke();
+            });
+
+            _quitPanel.gameObject.SetActive(false);
+        }
+
+        void ShowQuitConfirm() => _quitPanel.gameObject.SetActive(true);
 
         void BuildHud(Transform parent)
         {
@@ -299,20 +352,21 @@ namespace HR.UI
             _screens[GameState.Settings] = screen;
             Plate(GameState.Settings, new Color(1f, 1f, 1f, 0.95f));
 
-            var column = UiBuilder.CreateScrollColumn("Column", screen, 16f);
+            var column = UiBuilder.CreateColumn("Column", screen, SettingsSpacing);
 
             Track(Label(column.transform, "set.title", UiBuilder.TitleSize, FontRole.Display));
 
-            Toggle(column.transform, "set.sound", _settings.soundEnabled,
+            var audio = UiBuilder.CreateRow("Audio", column.transform);
+            Toggle(audio.transform, "set.sound", _settings.soundEnabled,
                 v => { _settings.soundEnabled = v; SettingsChanged?.Invoke(); });
-            Toggle(column.transform, "set.music", _settings.musicEnabled,
+            Toggle(audio.transform, "set.music", _settings.musicEnabled,
                 v => { _settings.musicEnabled = v; SettingsChanged?.Invoke(); });
-            Toggle(column.transform, "set.vibration", _settings.vibrationEnabled,
-                v => { _settings.vibrationEnabled = v; SettingsChanged?.Invoke(); });
-            Toggle(column.transform, "set.fps60", _settings.smoothFrames,
-                v => { _settings.smoothFrames = v; SettingsChanged?.Invoke(); });
 
-            UiBuilder.CreateSpacer(column.transform, GroupGap);
+            var device = UiBuilder.CreateRow("Device", column.transform);
+            Toggle(device.transform, "set.vibration", _settings.vibrationEnabled,
+                v => { _settings.vibrationEnabled = v; SettingsChanged?.Invoke(); });
+            Toggle(device.transform, "set.fps60", _settings.smoothFrames,
+                v => { _settings.smoothFrames = v; SettingsChanged?.Invoke(); });
 
             Level(column.transform, "set.sensitivity",
                 SaveData.MinSensitivity, SaveData.MaxSensitivity, _settings.sensitivity,
@@ -321,8 +375,6 @@ namespace HR.UI
             Toggle(column.transform, "set.invert", _settings.invertRotation,
                 v => { _settings.invertRotation = v; SettingsChanged?.Invoke(); });
 
-            UiBuilder.CreateSpacer(column.transform, GroupGap);
-
             Toggle(column.transform, "set.lowfx", _settings.reduceEffects,
                 v => { _settings.reduceEffects = v; SettingsChanged?.Invoke(); });
 
@@ -330,17 +382,12 @@ namespace HR.UI
 
             RefreshLanguageChip();
 
-            UiBuilder.CreateSpacer(column.transform, GroupGap);
-
             _privacyLink = Link(column.transform, "set.privacy", () => PrivacyPressed?.Invoke());
             _privacyLink.gameObject.SetActive(false);
 
-            Link(column.transform, "set.policy", () => PolicyPressed?.Invoke());
-
             var links = UiBuilder.CreateRow("Links", column.transform);
             Link(links.transform, "set.reset", ShowResetConfirm);
-
-            Button(column.transform, "common.back", () => BackPressed?.Invoke());
+            Button(links.transform, "common.back", () => BackPressed?.Invoke());
 
             BuildResetConfirm(screen);
         }
