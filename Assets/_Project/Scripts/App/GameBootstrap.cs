@@ -228,8 +228,6 @@ namespace HR.App
                 _ui.RefreshStrings();
             };
 
-            _ball.Struck += _ => _audio.PlayKnock();
-
             _game.Scored += score =>
             {
                 _audio.PlayPass(Time.timeAsDouble);
