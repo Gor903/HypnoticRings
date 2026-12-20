@@ -23,7 +23,6 @@ namespace HR.Editor
             }
 
             bank.ambient = Import("ambient", streaming: true);
-            bank.knock = Import("knock");
             bank.lose = Import("lose");
             bank.click = Import("click");
 
