@@ -358,6 +358,12 @@ namespace HR.Tests.PlayMode
         [UnityTest]
         public IEnumerator Settings_fits_one_page_with_Back_in_view_and_no_policy_link()
         {
+            var camera = _root.GetComponentInChildren<Camera>();
+            camera.orthographicSize = 7.5f;
+            camera.aspect = 1080f / 1920f;
+            _boot.Ui.OverrideLayoutShape(camera, 1080, 1920);
+            yield return null;
+
             _boot.Ui.Show(GameState.Settings);
             yield return null;
             Canvas.ForceUpdateCanvases();

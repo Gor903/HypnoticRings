@@ -14,8 +14,10 @@ namespace HR.UI
             _screens[GameState.Menu] = screen;
             Plate(GameState.Menu, new Color(1f, 1f, 1f, 0.88f));
 
-            var hero = UiBuilder.CreateColumn("Hero", screen, 32f);
-            Band((RectTransform)hero.transform, MenuHeroBottom, MenuHeroTop);
+            var hero = UiBuilder.CreateColumn("Hero", screen, MenuHeroSpacing);
+            hero.padding = new RectOffset(0, 0, 0, 0);
+            var heroRect = (RectTransform)hero.transform;
+            heroRect.offsetMin = new Vector2(0f, MenuColumnHeight);
 
             _menuEmblem = MenuEmblem.Create(hero.transform, MenuEmblemSize, _tinted, _scrims, out var ball);
             _accents.Add(ball);
@@ -24,12 +26,19 @@ namespace HR.UI
             _menuBestLabel = UiBuilder.CreateLabel("Best", hero.transform, string.Empty, UiBuilder.BodySize);
             Track(_menuBestLabel);
 
-            var column = UiBuilder.CreateColumn("Column", screen);
-            column.childAlignment = TextAnchor.UpperCenter;
-            Band((RectTransform)column.transform, 0f, MenuHeroBottom);
+            var column = UiBuilder.CreateColumn("Column", screen, MenuSpacing);
+            column.childAlignment = TextAnchor.LowerCenter;
+            column.padding = new RectOffset(column.padding.left, column.padding.right,
+                                            0, (int)MenuBottomPadding);
+            var columnRect = (RectTransform)column.transform;
+            columnRect.anchorMin = Vector2.zero;
+            columnRect.anchorMax = new Vector2(1f, 0f);
+            columnRect.pivot = new Vector2(0.5f, 0f);
+            columnRect.offsetMin = Vector2.zero;
+            columnRect.offsetMax = new Vector2(0f, MenuColumnHeight);
 
             Button(column.transform, "menu.play", () => PlayPressed?.Invoke(),
-                   UiBuilder.TouchTarget * 1.6f, primary: true);
+                   MenuPlayHeight, primary: true);
 
             _hardcoreButton = Button(column.transform, "menu.hardcore",
                                      () => HardcorePressed?.Invoke());
@@ -50,17 +59,15 @@ namespace HR.UI
 
         public const float SettingsSpacing = 12f;
 
-        public const float MenuHeroTop = 0.95f;
-        public const float MenuHeroBottom = 0.55f;
-        public const float MenuEmblemSize = 360f;
-
-        static void Band(RectTransform rect, float bottom, float top)
-        {
-            rect.anchorMin = new Vector2(0f, bottom);
-            rect.anchorMax = new Vector2(1f, top);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-        }
+        public const float MenuEmblemSize = 300f;
+        public const float MenuHeroSpacing = 24f;
+        public const float MenuSpacing = 20f;
+        public const float MenuBottomPadding = 48f;
+        public const float MenuPlayHeight = UiBuilder.TouchTarget * 1.3f;
+        public const float MenuLockLabelHeight = 64f;
+        public const float MenuColumnHeight = MenuBottomPadding + MenuPlayHeight
+                                              + UiBuilder.TouchTarget * 3f + MenuLockLabelHeight
+                                              + MenuSpacing * 4f;
 
         void BuildQuitConfirm(Transform parent)
         {
