@@ -325,6 +325,7 @@ namespace HR.App
             _ui.RewardPressed += ShowRewardedAd;
             _ui.PrivacyPressed += () => _ads.OpenPrivacyOptions();
             _ui.PolicyPressed += () => Application.OpenURL(config.privacyPolicyUrl);
+            _ui.QuitConfirmed += Application.Quit;
         }
 
         void ShowRewardedAd()

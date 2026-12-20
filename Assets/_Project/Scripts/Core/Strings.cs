@@ -69,6 +69,8 @@ namespace HR.Core
                 ["common.back"] = "Назад",
                 ["set.privacy"] = "Параметры конфиденциальности",
                 ["set.policy"] = "Политика конфиденциальности",
+                ["menu.quit"] = "Выйти из игры",
+                ["menu.quit.confirm"] = "Выйти из игры?",
                 ["over.continue"] = "▶ Продолжить · реклама",
             };
 
@@ -124,6 +126,8 @@ namespace HR.Core
                 ["common.back"] = "Back",
                 ["set.privacy"] = "Privacy settings",
                 ["set.policy"] = "Privacy policy",
+                ["menu.quit"] = "Quit game",
+                ["menu.quit.confirm"] = "Quit the game?",
                 ["over.continue"] = "▶ Continue · ad",
             };
 

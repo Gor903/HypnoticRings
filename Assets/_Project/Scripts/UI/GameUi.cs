@@ -23,6 +23,7 @@ namespace HR.UI
         public event Action RewardPressed;
         public event Action PrivacyPressed;
         public event Action PolicyPressed;
+        public event Action QuitConfirmed;
         public event Action<Theme> ThemeChosen;
         public event Action SettingsChanged;
 
@@ -78,6 +79,10 @@ namespace HR.UI
 
         ThemePalette _palette;
         RectTransform _confirmPanel;
+        RectTransform _quitPanel;
+        MenuEmblem _menuEmblem;
+
+        public MenuEmblem MenuEmblem => _menuEmblem;
 
         Canvas _canvas;
         SafeAreaFitter _safeArea;
@@ -177,6 +182,7 @@ namespace HR.UI
             if (state == GameState.GameOver) RefreshGameOver();
             if (state == GameState.ThemeSelect) { RefreshThemes(); FocusChosenTheme(); }
             if (_confirmPanel != null) _confirmPanel.gameObject.SetActive(false);
+            if (_quitPanel != null) _quitPanel.gameObject.SetActive(false);
         }
 
         public void SetScore(int score)
@@ -284,6 +290,7 @@ namespace HR.UI
             var skin = UiSkin.For(palette.Theme);
 
             bool effects = _settings == null || !_settings.reduceEffects;
+            if (_menuEmblem != null) _menuEmblem.Spinning = effects;
             var edge = ThemeApplier.ToColor(palette.Outline);
             var halo = ThemeApplier.ToColor(palette.Accent);
 

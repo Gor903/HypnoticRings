@@ -298,6 +298,54 @@ namespace HR.Tests.PlayMode
                 "turning 60 fps off did not bring the frame rate back");
         }
 
+        [UnityTest]
+        public IEnumerator Home_shows_the_emblem_and_title_above_the_buttons()
+        {
+            _boot.Ui.Show(GameState.Menu);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            var menu = _boot.Ui.ScreenFor(GameState.Menu);
+            var emblem = _boot.Ui.MenuEmblem;
+            Assert.IsNotNull(emblem, "home has no emblem");
+            Assert.AreEqual(MenuEmblem.RingCount, emblem.Rings.Count);
+
+            var title = (RectTransform)Child(menu, "app.title").transform;
+            var play = (RectTransform)Child(menu, "menu.play").transform;
+            var quit = (RectTransform)Child(menu, "menu.quit").transform;
+
+            Assert.Greater(title.position.y, play.position.y, "the title must sit above Play");
+            Assert.Greater(play.position.y, quit.position.y, "Quit must sit below Play");
+        }
+
+        [UnityTest]
+        public IEnumerator Quit_asks_first_and_only_yes_quits()
+        {
+            int quits = 0;
+            _boot.Ui.QuitConfirmed += () => quits++;
+
+            var menu = _boot.Ui.ScreenFor(GameState.Menu);
+            var confirm = FindByName(menu, "ConfirmQuit");
+            Assert.IsNotNull(confirm, "home has no quit confirmation");
+            Assert.IsFalse(confirm.gameObject.activeSelf);
+
+            Press(menu.gameObject, "menu.quit");
+            yield return null;
+            Assert.IsTrue(confirm.gameObject.activeSelf, "Quit did not ask first");
+            Assert.AreEqual(0, quits, "Quit quit without asking");
+
+            Press(confirm.gameObject, "common.no");
+            yield return null;
+            Assert.IsFalse(confirm.gameObject.activeSelf, "No did not close the question");
+            Assert.AreEqual(0, quits);
+
+            Press(menu.gameObject, "menu.quit");
+            yield return null;
+            Press(confirm.gameObject, "common.yes");
+            yield return null;
+            Assert.AreEqual(1, quits, "Yes did not quit");
+        }
+
         [Test]
         public void The_game_has_exactly_one_audio_listener()
         {

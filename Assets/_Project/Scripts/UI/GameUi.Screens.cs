@@ -14,11 +14,19 @@ namespace HR.UI
             _screens[GameState.Menu] = screen;
             Plate(GameState.Menu, new Color(1f, 1f, 1f, 0.88f));
 
-            var column = UiBuilder.CreateColumn("Column", screen);
+            var hero = UiBuilder.CreateColumn("Hero", screen, 32f);
+            Band((RectTransform)hero.transform, MenuHeroBottom, MenuHeroTop);
 
-            var title = Label(column.transform, "app.title", UiBuilder.TitleSize, FontRole.Display);
-            _menuBestLabel = UiBuilder.CreateLabel("Best", column.transform, string.Empty, UiBuilder.BodySize);
+            _menuEmblem = MenuEmblem.Create(hero.transform, MenuEmblemSize, _tinted, _scrims, out var ball);
+            _accents.Add(ball);
+
+            var title = Label(hero.transform, "app.title", UiBuilder.TitleSize, FontRole.Display);
+            _menuBestLabel = UiBuilder.CreateLabel("Best", hero.transform, string.Empty, UiBuilder.BodySize);
             Track(_menuBestLabel);
+
+            var column = UiBuilder.CreateColumn("Column", screen);
+            column.childAlignment = TextAnchor.UpperCenter;
+            Band((RectTransform)column.transform, 0f, MenuHeroBottom);
 
             Button(column.transform, "menu.play", () => PlayPressed?.Invoke(),
                    UiBuilder.TouchTarget * 1.6f, primary: true);
@@ -33,8 +41,44 @@ namespace HR.UI
             Button(utilities.transform, "menu.themes", () => ThemesPressed?.Invoke());
             Button(utilities.transform, "menu.settings", () => SettingsPressed?.Invoke());
 
+            Link(column.transform, "menu.quit", ShowQuitConfirm);
+
             Track(title);
+
+            BuildQuitConfirm(screen);
         }
+
+        public const float MenuHeroTop = 0.95f;
+        public const float MenuHeroBottom = 0.55f;
+        public const float MenuEmblemSize = 360f;
+
+        static void Band(RectTransform rect, float bottom, float top)
+        {
+            rect.anchorMin = new Vector2(0f, bottom);
+            rect.anchorMax = new Vector2(1f, top);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        void BuildQuitConfirm(Transform parent)
+        {
+            _quitPanel = UiBuilder.CreatePanel("ConfirmQuit", parent, new Color(1f, 1f, 1f, 0.97f));
+            Scrim(_quitPanel);
+
+            var column = UiBuilder.CreateColumn("Column", _quitPanel);
+            Track(Label(column.transform, "menu.quit.confirm", UiBuilder.BodySize));
+
+            Button(column.transform, "common.no", () => _quitPanel.gameObject.SetActive(false));
+            Button(column.transform, "common.yes", () =>
+            {
+                _quitPanel.gameObject.SetActive(false);
+                QuitConfirmed?.Invoke();
+            });
+
+            _quitPanel.gameObject.SetActive(false);
+        }
+
+        void ShowQuitConfirm() => _quitPanel.gameObject.SetActive(true);
 
         void BuildHud(Transform parent)
         {
