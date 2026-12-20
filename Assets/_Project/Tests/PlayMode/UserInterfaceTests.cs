@@ -355,15 +355,26 @@ namespace HR.Tests.PlayMode
             Assert.IsTrue(listeners[0].isActiveAndEnabled);
         }
 
-        [Test]
-        public void Settings_links_the_privacy_policy()
+        [UnityTest]
+        public IEnumerator Settings_fits_one_page_with_Back_in_view_and_no_policy_link()
         {
+            _boot.Ui.Show(GameState.Settings);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
             var settings = _boot.Ui.ScreenFor(GameState.Settings);
-            bool found = false;
-            foreach (var button in settings.GetComponentsInChildren<Button>(includeInactive: true))
-                found |= button.name == "set.policy" && button.gameObject.activeSelf;
-            Assert.IsTrue(found, "Settings has no visible privacy policy link");
-            StringAssert.StartsWith("https://", _boot.Config.privacyPolicyUrl);
+            Assert.AreEqual(0, settings.GetComponentsInChildren<ScrollRect>(true).Length,
+                "Settings must not scroll");
+
+            foreach (var button in settings.GetComponentsInChildren<Button>(true))
+                Assert.AreNotEqual("set.policy", button.name, "the privacy policy link is back");
+
+            var back = (RectTransform)Child(settings, "common.back").transform;
+            var corners = new Vector3[4];
+            back.GetWorldCorners(corners);
+            var screenCorners = new Vector3[4];
+            settings.GetWorldCorners(screenCorners);
+            Assert.GreaterOrEqual(corners[0].y, screenCorners[0].y - 0.01f, "Back sits below the screen");
         }
 
         [UnityTest]

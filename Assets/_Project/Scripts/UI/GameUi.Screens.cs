@@ -48,6 +48,8 @@ namespace HR.UI
             BuildQuitConfirm(screen);
         }
 
+        public const float SettingsSpacing = 12f;
+
         public const float MenuHeroTop = 0.95f;
         public const float MenuHeroBottom = 0.55f;
         public const float MenuEmblemSize = 360f;
@@ -343,20 +345,21 @@ namespace HR.UI
             _screens[GameState.Settings] = screen;
             Plate(GameState.Settings, new Color(1f, 1f, 1f, 0.95f));
 
-            var column = UiBuilder.CreateScrollColumn("Column", screen, 16f);
+            var column = UiBuilder.CreateColumn("Column", screen, SettingsSpacing);
 
             Track(Label(column.transform, "set.title", UiBuilder.TitleSize, FontRole.Display));
 
-            Toggle(column.transform, "set.sound", _settings.soundEnabled,
+            var audio = UiBuilder.CreateRow("Audio", column.transform);
+            Toggle(audio.transform, "set.sound", _settings.soundEnabled,
                 v => { _settings.soundEnabled = v; SettingsChanged?.Invoke(); });
-            Toggle(column.transform, "set.music", _settings.musicEnabled,
+            Toggle(audio.transform, "set.music", _settings.musicEnabled,
                 v => { _settings.musicEnabled = v; SettingsChanged?.Invoke(); });
-            Toggle(column.transform, "set.vibration", _settings.vibrationEnabled,
-                v => { _settings.vibrationEnabled = v; SettingsChanged?.Invoke(); });
-            Toggle(column.transform, "set.fps60", _settings.smoothFrames,
-                v => { _settings.smoothFrames = v; SettingsChanged?.Invoke(); });
 
-            UiBuilder.CreateSpacer(column.transform, GroupGap);
+            var device = UiBuilder.CreateRow("Device", column.transform);
+            Toggle(device.transform, "set.vibration", _settings.vibrationEnabled,
+                v => { _settings.vibrationEnabled = v; SettingsChanged?.Invoke(); });
+            Toggle(device.transform, "set.fps60", _settings.smoothFrames,
+                v => { _settings.smoothFrames = v; SettingsChanged?.Invoke(); });
 
             Level(column.transform, "set.sensitivity",
                 SaveData.MinSensitivity, SaveData.MaxSensitivity, _settings.sensitivity,
@@ -365,8 +368,6 @@ namespace HR.UI
             Toggle(column.transform, "set.invert", _settings.invertRotation,
                 v => { _settings.invertRotation = v; SettingsChanged?.Invoke(); });
 
-            UiBuilder.CreateSpacer(column.transform, GroupGap);
-
             Toggle(column.transform, "set.lowfx", _settings.reduceEffects,
                 v => { _settings.reduceEffects = v; SettingsChanged?.Invoke(); });
 
@@ -374,17 +375,12 @@ namespace HR.UI
 
             RefreshLanguageChip();
 
-            UiBuilder.CreateSpacer(column.transform, GroupGap);
-
             _privacyLink = Link(column.transform, "set.privacy", () => PrivacyPressed?.Invoke());
             _privacyLink.gameObject.SetActive(false);
 
-            Link(column.transform, "set.policy", () => PolicyPressed?.Invoke());
-
             var links = UiBuilder.CreateRow("Links", column.transform);
             Link(links.transform, "set.reset", ShowResetConfirm);
-
-            Button(column.transform, "common.back", () => BackPressed?.Invoke());
+            Button(links.transform, "common.back", () => BackPressed?.Invoke());
 
             BuildResetConfirm(screen);
         }
