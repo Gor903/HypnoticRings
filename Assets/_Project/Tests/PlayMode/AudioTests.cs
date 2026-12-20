@@ -21,7 +21,6 @@ namespace HR.Tests.PlayMode
             _bank = ScriptableObject.CreateInstance<AudioBank>();
 
             _bank.ambient = Silence("ambient", 1f);
-            _bank.knock = Silence("knock", 0.1f);
             _bank.lose = Silence("lose", 0.5f);
             _bank.click = Silence("click", 0.05f);
             _bank.passTones = new AudioClip[ToneLadder.Steps];
@@ -67,7 +66,7 @@ namespace HR.Tests.PlayMode
             Assert.DoesNotThrow(() => manager.Initialise(broken, _settings));
             Assert.IsFalse(manager.Ready);
 
-            Assert.DoesNotThrow(() => manager.PlayKnock());
+            Assert.DoesNotThrow(() => manager.PlayClick());
             Assert.DoesNotThrow(() => manager.PlayLose());
             Assert.DoesNotThrow(() => manager.PlayPass(0.0));
 
@@ -87,7 +86,7 @@ namespace HR.Tests.PlayMode
             var sources = _root.GetComponents<AudioSource>();
             Assert.IsFalse(sources[0].isPlaying, "the drone should have stopped");
 
-            _audio.PlayKnock();
+            _audio.PlayClick();
             yield return null;
 
             bool anyEffect = false;
@@ -101,7 +100,7 @@ namespace HR.Tests.PlayMode
         {
             _settings.soundEnabled = false;
             _audio.ApplySettings();
-            _audio.PlayKnock();
+            _audio.PlayClick();
             yield return null;
 
             var sources = _root.GetComponents<AudioSource>();
@@ -118,7 +117,7 @@ namespace HR.Tests.PlayMode
 
             for (int i = 0; i < AudioManager.VoiceCount * 4; i++)
             {
-                _audio.PlayKnock();
+                _audio.PlayClick();
                 yield return null;
             }
 

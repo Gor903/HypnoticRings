@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: AudioBank
   m_EditorClassIdentifier: HR.Audio::HR.Audio.AudioBank
   ambient: {fileID: 8300000, guid: 38aa8fb6c9eab19c591d300114c4e6c8, type: 3}
-  knock: {fileID: 8300000, guid: 10f11568fdd58fb0c98b057baa73e176, type: 3}
   lose: {fileID: 8300000, guid: f5589b9621b3660aa91e2c29f0737f40, type: 3}
   click: {fileID: 8300000, guid: df34c62226667163c8090983b9fd266c, type: 3}
   passTones:
