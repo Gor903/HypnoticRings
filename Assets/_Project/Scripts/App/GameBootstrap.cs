@@ -104,6 +104,8 @@ namespace HR.App
             _camera = _configuredCamera != null ? _configuredCamera : Camera.main;
             if (_camera != null && _camera.GetComponent<UniversalAdditionalCameraData>() == null)
                 _camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            if (_camera != null && FindAnyObjectByType<AudioListener>() == null)
+                _camera.gameObject.AddComponent<AudioListener>();
 
             ApplyFraming();
 
@@ -322,7 +324,7 @@ namespace HR.App
         {
             _ui.RewardPressed += ShowRewardedAd;
             _ui.PrivacyPressed += () => _ads.OpenPrivacyOptions();
-            _ui.PolicyPressed += () => Application.OpenURL(config.privacyPolicyUrl);
+            _ui.QuitConfirmed += Application.Quit;
         }
 
         void ShowRewardedAd()

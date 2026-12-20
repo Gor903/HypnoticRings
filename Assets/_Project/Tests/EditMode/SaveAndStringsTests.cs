@@ -278,7 +278,7 @@ namespace HR.Tests.EditMode
                 "over.newbest", "over.best", "over.retry", "over.home", "over.themes",
                 "over.unlocked", "theme.locked", "set.sound", "set.music", "set.sensitivity",
                 "set.invert", "set.vibration", "set.lowfx", "set.language", "set.lang.auto",
-                "set.reset", "set.reset.confirm", "set.fps60", "set.policy", "common.yes", "common.no",
+                "set.reset", "set.reset.confirm", "set.fps60", "menu.quit", "menu.quit.confirm", "common.yes", "common.no",
                 "common.back",
             })
                 Assert.AreNotEqual(key, Strings.Get(key), $"{key} is missing from the table");

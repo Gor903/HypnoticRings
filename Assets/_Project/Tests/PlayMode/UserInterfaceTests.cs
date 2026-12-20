@@ -298,15 +298,89 @@ namespace HR.Tests.PlayMode
                 "turning 60 fps off did not bring the frame rate back");
         }
 
-        [Test]
-        public void Settings_links_the_privacy_policy()
+        [UnityTest]
+        public IEnumerator Home_shows_the_emblem_and_title_above_the_buttons()
         {
+            _boot.Ui.Show(GameState.Menu);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            var menu = _boot.Ui.ScreenFor(GameState.Menu);
+            var emblem = _boot.Ui.MenuEmblem;
+            Assert.IsNotNull(emblem, "home has no emblem");
+            Assert.AreEqual(MenuEmblem.RingCount, emblem.Rings.Count);
+
+            var title = (RectTransform)Child(menu, "app.title").transform;
+            var play = (RectTransform)Child(menu, "menu.play").transform;
+            var quit = (RectTransform)Child(menu, "menu.quit").transform;
+
+            Assert.Greater(title.position.y, play.position.y, "the title must sit above Play");
+            Assert.Greater(play.position.y, quit.position.y, "Quit must sit below Play");
+        }
+
+        [UnityTest]
+        public IEnumerator Quit_asks_first_and_only_yes_quits()
+        {
+            int quits = 0;
+            _boot.Ui.QuitConfirmed += () => quits++;
+
+            var menu = _boot.Ui.ScreenFor(GameState.Menu);
+            var confirm = FindByName(menu, "ConfirmQuit");
+            Assert.IsNotNull(confirm, "home has no quit confirmation");
+            Assert.IsFalse(confirm.gameObject.activeSelf);
+
+            Press(menu.gameObject, "menu.quit");
+            yield return null;
+            Assert.IsTrue(confirm.gameObject.activeSelf, "Quit did not ask first");
+            Assert.AreEqual(0, quits, "Quit quit without asking");
+
+            Press(confirm.gameObject, "common.no");
+            yield return null;
+            Assert.IsFalse(confirm.gameObject.activeSelf, "No did not close the question");
+            Assert.AreEqual(0, quits);
+
+            Press(menu.gameObject, "menu.quit");
+            yield return null;
+            Press(confirm.gameObject, "common.yes");
+            yield return null;
+            Assert.AreEqual(1, quits, "Yes did not quit");
+        }
+
+        [Test]
+        public void The_game_has_exactly_one_audio_listener()
+        {
+            var listeners = Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
+            Assert.AreEqual(1, listeners.Length,
+                "without an AudioListener Unity plays no music and no sound at all");
+            Assert.IsTrue(listeners[0].isActiveAndEnabled);
+        }
+
+        [UnityTest]
+        public IEnumerator Settings_fits_one_page_with_Back_in_view_and_no_policy_link()
+        {
+            var camera = _root.GetComponentInChildren<Camera>();
+            camera.orthographicSize = 7.5f;
+            camera.aspect = 1080f / 1920f;
+            _boot.Ui.OverrideLayoutShape(camera, 1080, 1920);
+            yield return null;
+
+            _boot.Ui.Show(GameState.Settings);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
             var settings = _boot.Ui.ScreenFor(GameState.Settings);
-            bool found = false;
-            foreach (var button in settings.GetComponentsInChildren<Button>(includeInactive: true))
-                found |= button.name == "set.policy" && button.gameObject.activeSelf;
-            Assert.IsTrue(found, "Settings has no visible privacy policy link");
-            StringAssert.StartsWith("https://", _boot.Config.privacyPolicyUrl);
+            Assert.AreEqual(0, settings.GetComponentsInChildren<ScrollRect>(true).Length,
+                "Settings must not scroll");
+
+            foreach (var button in settings.GetComponentsInChildren<Button>(true))
+                Assert.AreNotEqual("set.policy", button.name, "the privacy policy link is back");
+
+            var back = (RectTransform)Child(settings, "common.back").transform;
+            var corners = new Vector3[4];
+            back.GetWorldCorners(corners);
+            var screenCorners = new Vector3[4];
+            settings.GetWorldCorners(screenCorners);
+            Assert.GreaterOrEqual(corners[0].y, screenCorners[0].y - 0.01f, "Back sits below the screen");
         }
 
         [UnityTest]
