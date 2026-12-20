@@ -393,6 +393,8 @@ namespace HR.UI
             Button(column.transform, "set.reset", ShowResetConfirm);
             Button(column.transform, "common.back", () => BackPressed?.Invoke());
 
+            column.gameObject.AddComponent<ColumnFit>();
+
             BuildResetConfirm(screen);
         }
 
