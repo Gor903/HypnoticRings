@@ -58,6 +58,11 @@ namespace HR.Editor
             string id = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
             Expect(id == ApplicationId, $"applicationIdentifier is '{id}'");
 
+            string iosId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS);
+            Expect(iosId == ApplicationId, $"the iOS bundle id is '{iosId}'");
+            Expect(PlayerSettings.iOS.targetDevice == iOSTargetDevice.iPhoneOnly,
+                   $"the iOS target device is {PlayerSettings.iOS.targetDevice}");
+
             Expect(PlayerSettings.defaultInterfaceOrientation == UIOrientation.Portrait,
                    $"orientation is {PlayerSettings.defaultInterfaceOrientation}");
             Expect((int)PlayerSettings.Android.minSdkVersion == MinSdk,
@@ -173,6 +178,8 @@ namespace HR.Editor
             PlayerSettings.productName = ProductName;
             PlayerSettings.bundleVersion = VersionName;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, ApplicationId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, ApplicationId);
+            PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly;
 
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.allowedAutorotateToPortrait = true;
@@ -197,10 +204,12 @@ namespace HR.Editor
 
         public static void ApplyStripping()
         {
-            var android = NamedBuildTarget.Android;
+            foreach (var target in new[] { NamedBuildTarget.Android, NamedBuildTarget.iOS })
+            {
+                PlayerSettings.SetManagedStrippingLevel(target, ManagedStrippingLevel.High);
+                PlayerSettings.SetIl2CppCompilerConfiguration(target, Il2CppCompilerConfiguration.Master);
+            }
 
-            PlayerSettings.SetManagedStrippingLevel(android, ManagedStrippingLevel.High);
-            PlayerSettings.SetIl2CppCompilerConfiguration(android, Il2CppCompilerConfiguration.Master);
             PlayerSettings.stripEngineCode = true;
             PlayerSettings.stripUnusedMeshComponents = true;
         }

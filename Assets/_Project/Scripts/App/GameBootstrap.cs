@@ -147,7 +147,8 @@ namespace HR.App
             _effects = effectsGo.AddComponent<Effects>();
             _effects.Initialise(config, _camera, _ball.transform, material);
 
-            _haptics = new Haptics(config.vibratePassMs, config.vibrateLoseMs);
+            _haptics = new Haptics(config.vibratePassMs, config.vibrateLoseMs,
+                                   PlatformServices.HapticsDriver(config.vibrateLoseMs));
 
             var audioGo = new GameObject("Audio");
             audioGo.transform.SetParent(transform, false);
@@ -280,10 +281,12 @@ namespace HR.App
         void StartAds()
         {
             if (ads == null || !ads.Ready || !ads.rewardedContinue) return;
-            if (Application.platform != RuntimePlatform.Android) return;
             if (!(_ads is NullAdService)) return;
 
-            _ads = new GoogleAdService(ads);
+            var service = PlatformServices.Ads(ads);
+            if (service is NullAdService) return;
+
+            _ads = service;
             WireAdEvents();
             _ads.Initialise(() =>
             {
@@ -322,7 +325,7 @@ namespace HR.App
         {
             _ui.RewardPressed += ShowRewardedAd;
             _ui.PrivacyPressed += () => _ads.OpenPrivacyOptions();
-            _ui.QuitConfirmed += Application.Quit;
+            _ui.PolicyPressed += () => { if (ads != null) Application.OpenURL(ads.privacyPolicyUrl); };
         }
 
         void ShowRewardedAd()
@@ -580,7 +583,10 @@ namespace HR.App
             if (_game == null || _adOpen || Time.frameCount == _lastBackFrame) return;
             _lastBackFrame = Time.frameCount;
 
-            if (_game.State == GameState.Menu) Application.Quit();
+            if (_game.State == GameState.Menu)
+            {
+                if (PlatformServices.BackLeavesTheApp) Application.Quit();
+            }
             else { _game.Back(); _ui.Show(_game.State); }
         }
 
