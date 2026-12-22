@@ -12,9 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e017fa14aae26d11b888476e6cceb4a0, type: 3}
   m_Name: AdsConfig
   m_EditorClassIdentifier: HR.Ads::HR.Ads.AdsConfig
-  useTestUnits: 0
-  rewardedUnitId: ca-app-pub-2022185303326758/9919553045
-  mrecUnitId: ca-app-pub-2022185303326758/3020294740
+  useTestUnits: 1
+  rewardedUnitId: 
+  mrecUnitId: 
   testDeviceIds: []
   rewardedContinue: 1
   mrecAtRest: 1
+  privacyPolicyUrl: https://gor903.github.io/HypnoticRings/privacy/

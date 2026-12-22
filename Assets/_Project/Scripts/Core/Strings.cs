@@ -66,10 +66,8 @@ namespace HR.Core
                 ["set.reset.confirm"] = "Сбросить рекорд и настройки?",
                 ["common.yes"] = "Да",
                 ["common.no"] = "Нет",
-                ["common.back"] = "Назад",
                 ["set.privacy"] = "Параметры конфиденциальности",
-                ["menu.quit"] = "Выйти из игры",
-                ["menu.quit.confirm"] = "Выйти из игры?",
+                ["set.policy"] = "Политика конфиденциальности",
                 ["over.continue"] = "▶ Продолжить · реклама",
             };
 
@@ -122,10 +120,8 @@ namespace HR.Core
                 ["set.reset.confirm"] = "Reset best score and settings?",
                 ["common.yes"] = "Yes",
                 ["common.no"] = "No",
-                ["common.back"] = "Back",
                 ["set.privacy"] = "Privacy settings",
-                ["menu.quit"] = "Quit game",
-                ["menu.quit.confirm"] = "Quit the game?",
+                ["set.policy"] = "Privacy policy",
                 ["over.continue"] = "▶ Continue · ad",
             };
 
