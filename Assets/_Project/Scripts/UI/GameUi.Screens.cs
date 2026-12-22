@@ -50,11 +50,7 @@ namespace HR.UI
             Button(utilities.transform, "menu.themes", () => ThemesPressed?.Invoke());
             Button(utilities.transform, "menu.settings", () => SettingsPressed?.Invoke());
 
-            Link(column.transform, "menu.quit", ShowQuitConfirm);
-
             Track(title);
-
-            BuildQuitConfirm(screen);
         }
 
         public const float SettingsSpacing = 12f;
@@ -67,28 +63,46 @@ namespace HR.UI
         public const float MenuPlayHeight = UiBuilder.TouchTarget * 1.3f;
         public const float MenuLockLabelHeight = 64f;
         public const float MenuColumnHeight = MenuBottomPadding + MenuPlayHeight
-                                              + UiBuilder.TouchTarget * 3f + MenuLockLabelHeight
-                                              + MenuSpacing * 4f;
+                                              + UiBuilder.TouchTarget * 2f + MenuLockLabelHeight
+                                              + MenuSpacing * 3f;
 
-        void BuildQuitConfirm(Transform parent)
+        public const float HeaderInset = 24f;
+        public const float HeaderBand = UiBuilder.TouchTarget + HeaderInset * 2f;
+
+        void Header(Transform screen, string titleKey)
         {
-            _quitPanel = UiBuilder.CreatePanel("ConfirmQuit", parent, new Color(1f, 1f, 1f, 0.97f));
-            Scrim(_quitPanel);
+            var header = UiBuilder.CreatePanel("Header", screen);
+            UiBuilder.PinTop(header, UiBuilder.TouchTarget, HeaderInset);
 
-            var column = UiBuilder.CreateColumn("Column", _quitPanel);
-            Track(Label(column.transform, "menu.quit.confirm", UiBuilder.BodySize));
+            float side = UiBuilder.TouchTarget + HeaderInset * 2f;
+            var title = Label(header, titleKey, UiBuilder.TitleSize, FontRole.Display);
+            var titleRect = (RectTransform)title.transform;
+            UiBuilder.Stretch(titleRect);
+            titleRect.offsetMin = new Vector2(side, 0f);
+            titleRect.offsetMax = new Vector2(-side, 0f);
+            Track(title);
 
-            Button(column.transform, "common.no", () => _quitPanel.gameObject.SetActive(false));
-            Button(column.transform, "common.yes", () =>
-            {
-                _quitPanel.gameObject.SetActive(false);
-                QuitConfirmed?.Invoke();
-            });
+            var back = UiBuilder.CreateButton(BackArrowName, header, BackArrow,
+                                              Clicking(() => BackPressed?.Invoke()));
+            if (back.targetGraphic is Image fill) fill.color = new Color(1f, 1f, 1f, 0f);
+            var arrow = back.GetComponentInChildren<Text>();
+            UiBuilder.Resize(arrow, UiBuilder.TitleSize);
+            Track(arrow);
+            _presses.Add(Press(back));
 
-            _quitPanel.gameObject.SetActive(false);
+            var backRect = (RectTransform)back.transform;
+            backRect.anchorMin = new Vector2(0f, 0.5f);
+            backRect.anchorMax = new Vector2(0f, 0.5f);
+            backRect.pivot = new Vector2(0f, 0.5f);
+            backRect.sizeDelta = new Vector2(UiBuilder.TouchTarget, UiBuilder.TouchTarget);
+            backRect.anchoredPosition = new Vector2(HeaderInset, 0f);
         }
 
-        void ShowQuitConfirm() => _quitPanel.gameObject.SetActive(true);
+        static void BelowHeader(Component column) =>
+            ((RectTransform)column.transform).offsetMax = new Vector2(0f, -HeaderBand);
+
+        public const string BackArrowName = "BackArrow";
+        const string BackArrow = "←";
 
         void BuildHud(Transform parent)
         {
@@ -224,11 +238,10 @@ namespace HR.UI
             _screens[GameState.ThemeSelect] = screen;
             Plate(GameState.ThemeSelect, new Color(1f, 1f, 1f, 0.92f));
 
-            var column = UiBuilder.CreateColumn("Column", screen, 24f);
+            Header(screen, "themes.title");
 
-            var title = Label(column.transform, "themes.title", UiBuilder.TitleSize, FontRole.Display);
-            ((RectTransform)title.transform).sizeDelta = new Vector2(0f, 130f);
-            Track(title);
+            var column = UiBuilder.CreateColumn("Column", screen, 24f);
+            BelowHeader(column);
 
             var carousel = UiBuilder.CreateCarousel("Carousel", column.transform, CardHeight + 20f,
                                                     CarouselSpacing);
@@ -288,9 +301,6 @@ namespace HR.UI
                 _themeLabels[theme] = label;
                 _themeLocks[theme] = lockLabel;
             }
-
-            var back = Button(column.transform, "common.back", () => BackPressed?.Invoke());
-            ((RectTransform)back.transform).sizeDelta = new Vector2(0f, UiBuilder.TouchTarget);
 
             RefreshThemes();
         }
@@ -353,9 +363,10 @@ namespace HR.UI
             _screens[GameState.Settings] = screen;
             Plate(GameState.Settings, new Color(1f, 1f, 1f, 0.95f));
 
-            var column = UiBuilder.CreateColumn("Column", screen, SettingsSpacing);
+            Header(screen, "set.title");
 
-            Track(Label(column.transform, "set.title", UiBuilder.TitleSize, FontRole.Display));
+            var column = UiBuilder.CreateColumn("Column", screen, SettingsSpacing);
+            BelowHeader(column);
 
             var audio = UiBuilder.CreateRow("Audio", column.transform);
             Toggle(audio.transform, "set.sound", _settings.soundEnabled,
@@ -386,12 +397,13 @@ namespace HR.UI
             _privacyLink = Link(column.transform, "set.privacy", () => PrivacyPressed?.Invoke());
             _privacyLink.gameObject.SetActive(false);
 
+            Link(column.transform, "set.policy", () => PolicyPressed?.Invoke());
+
             var gap = new GameObject("FooterGap", typeof(RectTransform));
             gap.transform.SetParent(column.transform, false);
             ((RectTransform)gap.transform).sizeDelta = new Vector2(0f, SettingsFooterGap);
 
             Button(column.transform, "set.reset", ShowResetConfirm);
-            Button(column.transform, "common.back", () => BackPressed?.Invoke());
 
             column.gameObject.AddComponent<ColumnFit>();
 

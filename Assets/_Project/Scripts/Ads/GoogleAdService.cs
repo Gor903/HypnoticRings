@@ -94,6 +94,11 @@ namespace HR.Ads
         {
             if (!ConsentInformation.CanRequestAds()) { done?.Invoke(); return; }
 
+            TrackingPrompt.Ask(() => OnMainThread(() => StartSdk(done)));
+        }
+
+        void StartSdk(Action done)
+        {
             if (_config.testDeviceIds != null && _config.testDeviceIds.Length > 0)
                 MobileAds.SetRequestConfiguration(new RequestConfiguration
                 {

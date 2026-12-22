@@ -2,7 +2,7 @@
 
 Бесконечная аркада на 2D-физике: концентрические кольца сжимаются к центру,
 игрок вращает их пальцем, шарик проваливается сквозь отверстия наружу.
-Unity 6000.6.4f1, Android, портрет, бесплатно, без покупок. Реклама двух видов:
+Unity 6000.6.4f1, Android и iPhone из одного `main`, портрет, бесплатно, без покупок. Реклама двух видов:
 ревордед — после проигрыша один раз за забег ролик продолжает забег со счётом и
 темпом, на которых он оборвался (D-144); MREC 300×250 — посередине Pause и
 Game over (D-145). Без сети игра работает, просто без рекламы.
@@ -40,6 +40,7 @@ tools/run_tests.sh full     # оба набора с выносливостью 
 tools/screenshots.sh        # все кадры: темы, экраны, скины, контактные листы
 tools/build_android.sh      # подписанный .aab (нужны переменные окружения)
 tools/verify_artifact.sh    # что в артефакте на самом деле; .aab и .apk
+tools/verify_ios_export.sh  # что в экспортированном Xcode-проекте
 tools/audit.sh              # TODO / FIXME / Debug.Log / секреты
 python3 ~/Desktop/games/game-artifacts/HypnoticRings/docs/publishing/check-listing.py   # пакет для стора против лимитов
 ```
@@ -82,6 +83,13 @@ systemd-run --user --scope -q -p MemoryHigh=8G -p MemoryMax=10G -p CPUQuota=600%
   скрыт, но не уничтожен — грузится один раз в меню и на Pause / Game over
   появляется сразу (D-146). Реклама живёт за `IAdService`: на устройстве `GoogleAdService`,
   везде ещё — `NullAdService`, тесты подставляют свою реализацию.
+- **Android и iOS — один код и один вид** (`_shared/CROSS-PLATFORM.md`, D-151).
+  Платформа выбирается в `PlatformServices`; `#if UNITY_ANDROID` / `UNITY_IOS`
+  есть ещё только в `AdIds` и в самих нативных драйверах. Код под `UNITY_IOS`
+  компилирует только workflow `ios export`.
+- **Живых рекламных ID в репозитории нет.** Они приходят из переменных
+  `HYPNOTICRINGS_ADMOB_*` и `HYPNOTICRINGS_ADMOB_IOS_*`; релизная сборка Android
+  без них отказывается собираться, экспорт iOS собирается на тестовых и пишет об этом.
 
 ## Правила работы
 

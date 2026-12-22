@@ -3,6 +3,7 @@
 #
 #   tools/ci_unity.sh tests [both|full]   tools/run_tests.sh under a CI licence
 #   tools/ci_unity.sh release             bridge removed, signed .aab built, then read by verify_artifact.sh
+#   tools/ci_unity.sh ios                 bridge removed, Xcode project exported, then read by verify_ios_export.sh
 #   tools/ci_unity.sh shots [filter]      Art captures under Xvfb and Mesa, frames in $HR_ARTIFACTS/screenshots
 #
 # Activation mirrors GameCI: a Personal .ulf carries its serial in DeveloperData, and the serial
@@ -12,8 +13,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 job="${1:-}"; shift || true
 case "$job" in
-  tests|release|shots) ;;
-  *) echo "usage: $0 tests [both|full] | release | shots [filter]" >&2; exit 2 ;;
+  tests|release|ios|shots) ;;
+  *) echo "usage: $0 tests [both|full] | release | ios | shots [filter]" >&2; exit 2 ;;
 esac
 
 need=""
@@ -62,7 +63,7 @@ fi
 ok "licence activated"
 trap 'licence -returnlicense >/dev/null 2>&1 && say "licence returned"' EXIT
 
-release() {
+remove_mcp() {
   run_unity remove-mcp -nographics -executeMethod HR.Editor.PackageTool.RemoveMcp
   if grep -q '"com.coplaydev.unity-mcp"' "$PROJECT_ROOT/Packages/manifest.json"; then
     fail "the MCP bridge is still in the manifest; ReleaseTool would refuse"
@@ -70,6 +71,23 @@ release() {
     return 1
   fi
   ok "MCP bridge removed for this build"
+}
+
+ios() {
+  remove_mcp || return 1
+  run_unity export-ios -nographics -buildTarget iOS -executeMethod HR.Editor.IosExport.CIExport
+  local code=$?
+  grep -E -A4 "\[HypnoticRings\]" "$LOG_DIR/export-ios.log" | tail -30
+  assert_log_clean "$LOG_DIR/export-ios.log" || code=1
+  if [ "$code" -ne 0 ]; then
+    grep -n -E "error CS|Exception|CocoaPods|pod " "$LOG_DIR/export-ios.log" | head -40
+    return 1
+  fi
+  "$PROJECT_ROOT/tools/verify_ios_export.sh" "$BUILD_DIR/ios"
+}
+
+release() {
+  remove_mcp || return 1
 
   local ks=/tmp/hr-signing/upload.keystore
   mkdir -p /tmp/hr-signing
@@ -112,5 +130,6 @@ shots() {
 case "$job" in
   tests)   "$PROJECT_ROOT/tools/run_tests.sh" "${1:-both}" ;;
   release) release ;;
+  ios)     ios ;;
   shots)   shots "${1:-}" ;;
 esac

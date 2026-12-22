@@ -5,6 +5,7 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "HR.Core",
+        "HR.Ads",
         "HR.Gameplay",
         "HR.Themes",
         "HR.Save",
