@@ -2,8 +2,6 @@ name: ios export
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-0j65to]
 
 concurrency:
   group: ios-export
