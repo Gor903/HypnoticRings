@@ -22,7 +22,7 @@ namespace HR.UI
         public event Action ResetProgressConfirmed;
         public event Action RewardPressed;
         public event Action PrivacyPressed;
-        public event Action QuitConfirmed;
+        public event Action PolicyPressed;
         public event Action<Theme> ThemeChosen;
         public event Action SettingsChanged;
 
@@ -78,7 +78,6 @@ namespace HR.UI
 
         ThemePalette _palette;
         RectTransform _confirmPanel;
-        RectTransform _quitPanel;
         MenuEmblem _menuEmblem;
 
         public MenuEmblem MenuEmblem => _menuEmblem;
@@ -181,7 +180,6 @@ namespace HR.UI
             if (state == GameState.GameOver) RefreshGameOver();
             if (state == GameState.ThemeSelect) { RefreshThemes(); FocusChosenTheme(); }
             if (_confirmPanel != null) _confirmPanel.gameObject.SetActive(false);
-            if (_quitPanel != null) _quitPanel.gameObject.SetActive(false);
         }
 
         public void SetScore(int score)

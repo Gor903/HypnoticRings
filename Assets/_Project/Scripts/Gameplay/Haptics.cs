@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace HR.Gameplay
 {
     public sealed class Haptics
@@ -32,7 +30,7 @@ namespace HR.Gameplay
         {
             _passMs = passMilliseconds;
             _loseMs = loseMilliseconds;
-            Driver = driver ?? Default();
+            Driver = driver ?? new Silent();
         }
 
         public void Pass() => Buzz(_passMs);
@@ -42,42 +40,6 @@ namespace HR.Gameplay
         {
             if (!Enabled || milliseconds <= 0 || Driver == null) return;
             Driver.Buzz(milliseconds);
-        }
-
-        static IDriver Default() =>
-            Application.platform == RuntimePlatform.Android ? new Android() : (IDriver)new Silent();
-
-        sealed class Android : IDriver
-        {
-            AndroidJavaObject _vibrator;
-            bool _looked;
-
-            public void Buzz(int milliseconds)
-            {
-                var vibrator = Resolve();
-                if (vibrator == null) return;
-
-                using (var effects = new AndroidJavaClass("android.os.VibrationEffect"))
-                {
-                    var effect = effects.CallStatic<AndroidJavaObject>(
-                        "createOneShot", (long)milliseconds, -1);
-                    vibrator.Call("vibrate", effect);
-                }
-            }
-
-            AndroidJavaObject Resolve()
-            {
-                if (_looked) return _vibrator;
-                _looked = true;
-
-                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
-                {
-                    _vibrator = activity.Call<AndroidJavaObject>("getSystemService", "vibrator");
-                }
-
-                return _vibrator;
-            }
         }
     }
 }

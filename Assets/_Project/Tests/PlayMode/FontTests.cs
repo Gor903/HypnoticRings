@@ -74,7 +74,13 @@ namespace HR.Tests.PlayMode
                 "the continue button is a Display label and needs its own triangle");
         }
 
+        [Test]
+        public void The_display_font_carries_the_back_arrow() =>
+            Assert.IsTrue(UiFonts.For(FontRole.Display).HasCharacter('←'));
+
         const float ColumnWidth = 814f;
+
+        const float HeaderTitleWidth = 684f;
 
         const float CardWidth = 750f;
 
@@ -98,7 +104,7 @@ namespace HR.Tests.PlayMode
             ("Продолжить", UiBuilder.ButtonSize, FontRole.Display, CardWidth),
             ("ХАРДКОР", UiBuilder.ButtonSize, FontRole.Display, ColumnWidth),
             ("Hypnotic Rings", UiBuilder.TitleSize, FontRole.Display, ColumnWidth),
-            ("Настройки", UiBuilder.TitleSize, FontRole.Display, ColumnWidth),
+            ("Настройки", UiBuilder.TitleSize, FontRole.Display, HeaderTitleWidth),
             ("Ретро ЭЛТ", UiBuilder.ButtonSize, FontRole.Display, ThemeCardWidth),
             ("Неон-космос", UiBuilder.ButtonSize, FontRole.Display, ThemeCardWidth),
         };

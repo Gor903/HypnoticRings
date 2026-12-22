@@ -69,12 +69,16 @@ jobs:
           HYPNOTICRINGS_KEYSTORE_PASS: ${{ secrets.HYPNOTICRINGS_KEYSTORE_PASS }}
           HYPNOTICRINGS_KEY_ALIAS: ${{ secrets.HYPNOTICRINGS_KEY_ALIAS }}
           HYPNOTICRINGS_KEY_PASS: ${{ secrets.HYPNOTICRINGS_KEY_PASS }}
+          HYPNOTICRINGS_ADMOB_APP_ID: ${{ secrets.HYPNOTICRINGS_ADMOB_APP_ID }}
+          HYPNOTICRINGS_ADMOB_REWARDED_CONTINUE_ID: ${{ secrets.HYPNOTICRINGS_ADMOB_REWARDED_CONTINUE_ID }}
+          HYPNOTICRINGS_ADMOB_MREC_ID: ${{ secrets.HYPNOTICRINGS_ADMOB_MREC_ID }}
         run: |
           docker run --rm --shm-size=2g -v "$PWD:/project" -w /project \
             -v "$RUNNER_TEMP/signing:/signing:ro" \
             -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
             -e HYPNOTICRINGS_KEYSTORE=/signing/upload.keystore \
             -e HYPNOTICRINGS_KEYSTORE_PASS -e HYPNOTICRINGS_KEY_ALIAS -e HYPNOTICRINGS_KEY_PASS \
+            -e HYPNOTICRINGS_ADMOB_APP_ID -e HYPNOTICRINGS_ADMOB_REWARDED_CONTINUE_ID -e HYPNOTICRINGS_ADMOB_MREC_ID \
             -e UNITY_ROOT=/opt/unity/Editor -e UNITY_PATH=/opt/unity/Editor/Unity -e HR_ARTIFACTS=/project/.artifacts/out \
             "$UNITY_IMAGE" tools/ci_unity.sh release
 

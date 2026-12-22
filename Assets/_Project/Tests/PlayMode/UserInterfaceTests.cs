@@ -312,38 +312,41 @@ namespace HR.Tests.PlayMode
 
             var title = (RectTransform)Child(menu, "app.title").transform;
             var play = (RectTransform)Child(menu, "menu.play").transform;
-            var quit = (RectTransform)Child(menu, "menu.quit").transform;
 
             Assert.Greater(title.position.y, play.position.y, "the title must sit above Play");
-            Assert.Greater(play.position.y, quit.position.y, "Quit must sit below Play");
         }
 
         [UnityTest]
-        public IEnumerator Quit_asks_first_and_only_yes_quits()
+        public IEnumerator Home_has_no_Quit()
         {
-            int quits = 0;
-            _boot.Ui.QuitConfirmed += () => quits++;
-
             var menu = _boot.Ui.ScreenFor(GameState.Menu);
-            var confirm = FindByName(menu, "ConfirmQuit");
-            Assert.IsNotNull(confirm, "home has no quit confirmation");
-            Assert.IsFalse(confirm.gameObject.activeSelf);
+            foreach (var button in menu.GetComponentsInChildren<Button>(includeInactive: true))
+                Assert.IsFalse(button.name.Contains("quit"), "Quit is back on home; an iPhone app has none");
+            yield return null;
+        }
 
-            Press(menu.gameObject, "menu.quit");
+        [UnityTest]
+        public IEnumerator The_back_arrow_sits_top_left_and_goes_back(
+            [Values(GameState.ThemeSelect, GameState.Settings)] GameState state)
+        {
+            _boot.Game.States.Fire(state == GameState.Settings
+                ? GameTrigger.OpenSettings : GameTrigger.OpenThemes);
+            _boot.Ui.Show(_boot.Game.State);
             yield return null;
-            Assert.IsTrue(confirm.gameObject.activeSelf, "Quit did not ask first");
-            Assert.AreEqual(0, quits, "Quit quit without asking");
+            Canvas.ForceUpdateCanvases();
 
-            Press(confirm.gameObject, "common.no");
-            yield return null;
-            Assert.IsFalse(confirm.gameObject.activeSelf, "No did not close the question");
-            Assert.AreEqual(0, quits);
+            var screen = _boot.Ui.ScreenFor(state);
+            var back = (RectTransform)Child(screen, GameUi.BackArrowName).transform;
+            var centre = screen.InverseTransformPoint(back.TransformPoint(back.rect.center));
 
-            Press(menu.gameObject, "menu.quit");
+            Assert.Less(centre.x, screen.rect.xMin + UiBuilder.TouchTarget * 1.5f, "the arrow is not at the left");
+            Assert.Greater(centre.y, screen.rect.yMax - UiBuilder.TouchTarget * 1.5f, "the arrow is not at the top");
+            Assert.GreaterOrEqual(back.rect.width, UiBuilder.TouchTarget);
+            Assert.GreaterOrEqual(back.rect.height, UiBuilder.TouchTarget);
+
+            Press(screen.gameObject, GameUi.BackArrowName);
             yield return null;
-            Press(confirm.gameObject, "common.yes");
-            yield return null;
-            Assert.AreEqual(1, quits, "Yes did not quit");
+            Assert.AreEqual(GameState.Menu, _boot.Game.State, "the arrow did not go back");
         }
 
         [Test]
@@ -356,7 +359,7 @@ namespace HR.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Settings_fits_one_page_with_Back_in_view_and_no_policy_link()
+        public IEnumerator Settings_fits_one_page_with_the_policy_link_in_view()
         {
             var camera = _root.GetComponentInChildren<Camera>();
             camera.orthographicSize = 7.5f;
@@ -365,6 +368,8 @@ namespace HR.Tests.PlayMode
             yield return null;
 
             _boot.Ui.Show(GameState.Settings);
+            _boot.Ui.ShowPrivacyLink(true);
+            yield return null;
             yield return null;
             Canvas.ForceUpdateCanvases();
 
@@ -372,32 +377,35 @@ namespace HR.Tests.PlayMode
             Assert.AreEqual(0, settings.GetComponentsInChildren<ScrollRect>(true).Length,
                 "Settings must not scroll");
 
-            foreach (var button in settings.GetComponentsInChildren<Button>(true))
-                Assert.AreNotEqual("set.policy", button.name, "the privacy policy link is back");
+            var header = Box(settings, GameUi.BackArrowName);
+            var first = Box(settings, "set.sound");
+            var policy = Box(settings, "set.policy");
+            var reset = Box(settings, "set.reset");
 
-            var back = (RectTransform)Child(settings, "common.back").transform;
+            Assert.LessOrEqual(first.yMax, header.yMin + 0.5f, "the first row runs under the back arrow");
+            Assert.GreaterOrEqual(policy.yMin, reset.yMax, "Reset progress touches the policy link");
+            Assert.GreaterOrEqual(reset.yMin, settings.rect.yMin - 0.5f, "Reset progress sits below the screen");
+        }
+
+        static Rect Box(RectTransform space, string name)
+        {
             var corners = new Vector3[4];
-            back.GetWorldCorners(corners);
-            var screenCorners = new Vector3[4];
-            settings.GetWorldCorners(screenCorners);
-            Assert.GreaterOrEqual(corners[0].y, screenCorners[0].y - 0.01f, "Back sits below the screen");
+            ((RectTransform)FindByName(space, name)).GetWorldCorners(corners);
+            var low = space.InverseTransformPoint(corners[0]);
+            var high = space.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+        }
 
-            var reset = (RectTransform)Child(settings, "set.reset").transform;
-            var resetCorners = new Vector3[4];
-            reset.GetWorldCorners(resetCorners);
+        [UnityTest]
+        public IEnumerator The_policy_link_asks_for_the_policy()
+        {
+            int asked = 0;
+            _boot.Ui.PolicyPressed += () => asked++;
 
-            var language = (RectTransform)Child(settings, "set.language").transform;
-            var languageCorners = new Vector3[4];
-            language.GetWorldCorners(languageCorners);
-            float gap = settings.InverseTransformPoint(languageCorners[0]).y
-                        - settings.InverseTransformPoint(resetCorners[1]).y;
-            Assert.GreaterOrEqual(gap, GameUi.SettingsFooterGap, "Reset progress touches the row above it");
-
-            float between = settings.InverseTransformPoint(resetCorners[0]).y
-                            - settings.InverseTransformPoint(corners[1]).y;
-            Assert.GreaterOrEqual(between, GameUi.SettingsSpacing - 0.5f, "Reset progress and Back overlap");
-            Assert.AreEqual(back.rect.width, reset.rect.width, 0.5f, "Reset progress and Back differ in width");
-            Assert.AreEqual(back.rect.height, reset.rect.height, 0.5f, "Reset progress and Back differ in height");
+            var settings = _boot.Ui.ScreenFor(GameState.Settings);
+            Press(settings.gameObject, "set.policy");
+            yield return null;
+            Assert.AreEqual(1, asked);
         }
 
         [UnityTest]
