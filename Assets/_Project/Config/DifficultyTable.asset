@@ -15,18 +15,18 @@ MonoBehaviour:
   anchors:
   - rings: 0
     clearance: 1.1
-    ringInterval: 3.0
-    maxCompressionSpeed: 2
-    gapArcWidth: 4.32
-    autoSpinDeg: 0
+    ringInterval: 2.4
+    maxCompressionSpeed: 3
+    gapArcWidth: 3.9
+    autoSpinDeg: 5
     multiGapChance: 0.0
     tripleShare: 0.0
   - rings: 10
     clearance: 1.05
-    ringInterval: 2.45
-    maxCompressionSpeed: 3
-    gapArcWidth: 3.9
-    autoSpinDeg: 15
+    ringInterval: 2.15
+    maxCompressionSpeed: 3.5
+    gapArcWidth: 3.7
+    autoSpinDeg: 25
     multiGapChance: 0.25
     tripleShare: 0.0
   - rings: 30

@@ -12,6 +12,22 @@ namespace HR.Tests.EditMode
     public class ShippingSceneTests
     {
         [Test]
+        public void The_effects_ship_at_the_quiet_level_they_were_written_at()
+        {
+            var bank = AssetDatabase.LoadAssetAtPath<HR.Audio.AudioBank>(AudioBankBuilder.BankPath);
+            foreach (var clip in bank.passTones.Concat(new[] { bank.click, bank.lose }))
+            {
+                clip.LoadAudioData();
+                var samples = new float[clip.samples * clip.channels];
+                Assert.IsTrue(clip.GetData(samples, 0), $"{clip.name} could not be read");
+
+                float peak = samples.Max(s => Mathf.Abs(s));
+                Assert.Greater(peak, 0.2f, $"{clip.name} is all but silent");
+                Assert.Less(peak, 0.5f, $"{clip.name} was brought back up to full level on import");
+            }
+        }
+
+        [Test]
         public void The_first_scene_in_the_build_is_boot()
         {
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).ToArray();

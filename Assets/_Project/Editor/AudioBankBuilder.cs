@@ -63,7 +63,7 @@ namespace HR.Editor
             settings.quality = 0.7f;
 
             importer.defaultSampleSettings = settings;
-            importer.forceToMono = true;
+            importer.forceToMono = streaming;
             importer.loadInBackground = streaming;
 
             importer.SaveAndReimport();
