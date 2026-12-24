@@ -53,7 +53,7 @@ namespace HR.Tests.PlayMode
             var applierGo = new GameObject("Themes");
             applierGo.transform.SetParent(_root.transform, false);
             _applier = applierGo.AddComponent<ThemeApplier>();
-            _applier.Initialise(_camera, _tunnel, _ball.GetComponent<Renderer>());
+            _applier.Initialise(_camera, _tunnel, _ball.Visual.GetComponent<Renderer>());
         }
 
         [TearDown]

@@ -139,8 +139,8 @@ namespace HR.App
             var themesGo = new GameObject("Themes");
             themesGo.transform.SetParent(transform, false);
             _themes = themesGo.AddComponent<ThemeApplier>();
-            _themes.Initialise(_camera, _tunnel, _ball.GetComponent<Renderer>(),
-                _ball.transform.Find("BallOutline")?.GetComponent<Renderer>());
+            _themes.Initialise(_camera, _tunnel, _ball.Visual.GetComponent<Renderer>(),
+                _ball.Visual.Find("BallOutline")?.GetComponent<Renderer>());
 
             var effectsGo = new GameObject("Effects");
             effectsGo.transform.SetParent(transform, false);

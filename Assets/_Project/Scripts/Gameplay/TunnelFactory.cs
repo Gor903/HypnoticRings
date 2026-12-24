@@ -66,13 +66,16 @@ namespace HR.Gameplay
                                                 in TunnelSettings settings)
         {
             var go = new GameObject("Ball", typeof(Rigidbody2D), typeof(CircleCollider2D),
-                                    typeof(MeshFilter), typeof(MeshRenderer), typeof(BallController));
+                                    typeof(BallController));
             go.transform.SetParent(parent, false);
-            go.GetComponent<MeshRenderer>().sharedMaterial = material;
-            go.GetComponent<MeshFilter>().sharedMesh = BuildDiscMesh(config.ballRadius, 24);
+
+            var visual = new GameObject("BallVisual", typeof(MeshFilter), typeof(MeshRenderer));
+            visual.transform.SetParent(go.transform, false);
+            visual.GetComponent<MeshRenderer>().sharedMaterial = material;
+            visual.GetComponent<MeshFilter>().sharedMesh = BuildDiscMesh(config.ballRadius, 24);
 
             var outline = new GameObject("BallOutline", typeof(MeshFilter), typeof(MeshRenderer));
-            outline.transform.SetParent(go.transform, false);
+            outline.transform.SetParent(visual.transform, false);
 
             outline.transform.localPosition = new Vector3(0f, 0f, 0.01f);
             outline.GetComponent<MeshRenderer>().sharedMaterial = material;
@@ -80,7 +83,7 @@ namespace HR.Gameplay
                 BuildDiscMesh(config.ballRadius + BallOutlineWidth, 24);
 
             var ball = go.GetComponent<BallController>();
-            ball.Initialise(config, physics);
+            ball.Initialise(config, physics, visual.transform);
             ball.Place(StartPosition(settings));
             return ball;
         }

@@ -46,6 +46,8 @@ namespace HR.Core
 
         public const int TutorialRings = 3;
 
+        public const double MinBallScale = 0.75;
+
         public const int AlternatingFrom = 10;
         public const int RandomDirectionFrom = 30;
 
@@ -141,6 +143,16 @@ namespace HR.Core
         {
             if (rings < TutorialRings) return 0.0;
             return Sample(rings, a => a.AutoSpinDeg);
+        }
+
+        public double BallScaleAt(int rings)
+        {
+            int first = _anchors[0].Rings;
+            if (rings <= first || Ceiling == first) return 1.0;
+            if (rings >= Ceiling) return MinBallScale;
+
+            double t = (double)(rings - first) / (Ceiling - first);
+            return 1.0 + (MinBallScale - 1.0) * Easing.SmoothStep(t);
         }
 
         public double TimeBudgetAt(int rings) => TunnelMath.TimeBudget(

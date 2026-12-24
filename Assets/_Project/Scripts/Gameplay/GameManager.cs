@@ -183,6 +183,7 @@ namespace HR.Gameplay
             var snapshot = _curve.SnapshotAt(_score.Score);
             _tunnel.SetDifficulty(snapshot);
             _tunnel.BaseCompressionSpeed = snapshot.BaseCompressionSpeed;
+            _ball.SetRadiusScale((float)_curve.BallScaleAt(_score.Score));
         }
 
         public DifficultySnapshot CurrentDifficulty => _curve.SnapshotAt(_score?.Score ?? 0);
