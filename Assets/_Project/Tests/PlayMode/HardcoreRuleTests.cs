@@ -169,7 +169,7 @@ namespace HR.Tests.PlayMode
             int worst = 0;
             int worstSeed = 0;
 
-            for (int run = 0; run < 8; run++)
+            for (int run = 0; run < 40; run++)
             {
                 int seed = 4000 + run * 131;
                 Build();
@@ -179,13 +179,17 @@ namespace HR.Tests.PlayMode
                 if (SealFirstJudgedRing() == null) { Object.DestroyImmediate(_root); _root = null; yield return null; continue; }
 
                 int contacts = 0;
-                _ball.Struck += _ => contacts++;
+                bool bouncedInward = false;
+                _ball.Struck += _ =>
+                    bouncedInward |= Vector2.Dot(_ball.Body.linearVelocity, _ball.Body.position) < 0f;
 
                 for (int i = 0; i < 1200 && _game.State == GameState.Playing; i++)
                 {
                     _game.Tick(Dt, 0.0);
                     _ball.ClampSpeed();
                     Physics2D.Simulate(Dt);
+                    if (bouncedInward) contacts++;
+                    bouncedInward = false;
                 }
 
                 Assert.AreEqual(GameState.GameOver, _game.State,
@@ -251,6 +255,8 @@ namespace HR.Tests.PlayMode
                 Build();
                 _game.Mode = GameMode.Normal;
 
+                var turnWhenLastInside = new System.Collections.Generic.Dictionary<int, double>();
+
                 _tunnel.RingPassed += index =>
                 {
                     RingController ring = null;
@@ -258,7 +264,11 @@ namespace HR.Tests.PlayMode
                         if (_tunnel.Rings[i].SpawnIndex == index) ring = _tunnel.Rings[i];
                     if (ring == null) return;
 
-                    if (Mathf.Abs((float)ring.TurnToNearestGapDeg(_ball.AngleDeg)) <= 0.001f) throughGap++;
+                    double turn = ring.TurnToNearestGapDeg(_ball.AngleDeg);
+                    if (turnWhenLastInside.TryGetValue(index, out double atCrossing))
+                        turn = System.Math.Min(turn, atCrossing);
+
+                    if (turn <= 0.001) throughGap++;
                     else throughWall++;
                 };
 
@@ -271,6 +281,10 @@ namespace HR.Tests.PlayMode
 
                 for (int i = 0; i < 2000 && _game.State == GameState.Playing; i++)
                 {
+                    var around = _tunnel.ResolveBallRing();
+                    if (around != null)
+                        turnWhenLastInside[around.SpawnIndex] = around.TurnToNearestGapDeg(_ball.AngleDeg);
+
                     float dt = stutter > 0f && i % 7 == 0 ? stutter : Dt;
                     _game.Tick(dt, 0.0);
                     _ball.ClampSpeed();

@@ -38,8 +38,8 @@ namespace HR.Core
     {
         public static IReadOnlyList<CurveAnchor> DefaultAnchors { get; } = new[]
         {
-            new CurveAnchor(0, 1.10, 3.00, 2.0, 4.32, 0.0, 0.00, 0.00),
-            new CurveAnchor(10, 1.05, 2.45, 3.0, 3.90, 15.0, 0.25, 0.00),
+            new CurveAnchor(0, 1.10, 2.40, 3.0, 3.90, 5.0, 0.00, 0.00),
+            new CurveAnchor(10, 1.05, 2.15, 3.5, 3.70, 25.0, 0.25, 0.00),
             new CurveAnchor(30, 0.96, 1.93, 4.0, 3.48, 40.0, 0.36, 0.25),
             new CurveAnchor(80, 0.72, 1.59, 5.0, 2.80, 70.0, 0.40, 0.25),
         };

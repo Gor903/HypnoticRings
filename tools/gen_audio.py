@@ -44,9 +44,11 @@ PENTATONIC_MIDI = [64, 67, 69, 71, 74, 76]
 LOSE_MIDI = [71, 67, 64, 52]
 CLICK_MIDI = 88
 
-PASS_DB = -1.0
-LOSE_DB = -1.0
-CLICK_DB = -6.0
+# Effects sit 6 dB under their first level, half the amplitude: on a phone they hurt
+# the author's ears while the bed was fine (D-153).
+PASS_DB = -7.0
+LOSE_DB = -7.0
+CLICK_DB = -12.0
 
 
 def envelope(index, count, attack_s, decay_s, release_s=0.030):

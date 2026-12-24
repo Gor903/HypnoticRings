@@ -33,8 +33,8 @@ namespace HR.Gameplay
         [Tooltip("In ascending order of rings. The last row is the ceiling: past it nothing gets harder.")]
         public DifficultyAnchor[] anchors =
         {
-            new DifficultyAnchor { rings = 0,  clearance = 1.10f, ringInterval = 3.00f, maxCompressionSpeed = 2.0f, gapArcWidth = 4.32f, autoSpinDeg = 0f,  multiGapChance = 0.00f, tripleShare = 0.00f },
-            new DifficultyAnchor { rings = 10, clearance = 1.05f, ringInterval = 2.45f, maxCompressionSpeed = 3.0f, gapArcWidth = 3.90f, autoSpinDeg = 15f, multiGapChance = 0.25f, tripleShare = 0.00f },
+            new DifficultyAnchor { rings = 0,  clearance = 1.10f, ringInterval = 2.40f, maxCompressionSpeed = 3.0f, gapArcWidth = 3.90f, autoSpinDeg = 5f,  multiGapChance = 0.00f, tripleShare = 0.00f },
+            new DifficultyAnchor { rings = 10, clearance = 1.05f, ringInterval = 2.15f, maxCompressionSpeed = 3.5f, gapArcWidth = 3.70f, autoSpinDeg = 25f, multiGapChance = 0.25f, tripleShare = 0.00f },
             new DifficultyAnchor { rings = 30, clearance = 0.96f, ringInterval = 1.93f, maxCompressionSpeed = 4.0f, gapArcWidth = 3.48f, autoSpinDeg = 40f, multiGapChance = 0.36f, tripleShare = 0.25f },
             new DifficultyAnchor { rings = 80, clearance = 0.72f, ringInterval = 1.59f, maxCompressionSpeed = 5.0f, gapArcWidth = 2.80f, autoSpinDeg = 70f, multiGapChance = 0.40f, tripleShare = 0.25f },
         };

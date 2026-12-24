@@ -72,7 +72,7 @@ namespace HR.Gameplay
 
         [Header("Compression")]
         [Tooltip("Only the opening value. Once a run scores, the difficulty table owns this.")]
-        public float baseCompressionSpeed = 0.45f;
+        public float baseCompressionSpeed = 0.533f;
         [Tooltip("Pull that retracts the tunnel after a pass, per step: k = this / step.")]
         public float pullPerStep = 4.05f;
         [Tooltip("Highest retraction any table row may ask for. The row itself sets the live ceiling.")]

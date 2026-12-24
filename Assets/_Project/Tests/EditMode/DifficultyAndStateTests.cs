@@ -32,8 +32,8 @@ namespace HR.Tests.EditMode
         public void Compression_matches_the_contract_at_every_anchor()
         {
             var c = Curve;
-            Assert.AreEqual(1.28 / 3.00, c.CompressionSpeedAt(0), 1e-9);
-            Assert.AreEqual(1.23 / 2.45, c.CompressionSpeedAt(10), 1e-9);
+            Assert.AreEqual(1.28 / 2.40, c.CompressionSpeedAt(0), 1e-9);
+            Assert.AreEqual(1.23 / 2.15, c.CompressionSpeedAt(10), 1e-9);
             Assert.AreEqual(1.14 / 1.93, c.CompressionSpeedAt(30), 1e-9);
             Assert.AreEqual(0.90 / 1.59, c.CompressionSpeedAt(80), 1e-9);
         }
@@ -42,8 +42,8 @@ namespace HR.Tests.EditMode
         public void Retraction_matches_the_contract_at_every_anchor()
         {
             var c = Curve;
-            Assert.AreEqual(2.0, c.MaxCompressionSpeedAt(0), 1e-9);
-            Assert.AreEqual(3.0, c.MaxCompressionSpeedAt(10), 1e-9);
+            Assert.AreEqual(3.0, c.MaxCompressionSpeedAt(0), 1e-9);
+            Assert.AreEqual(3.5, c.MaxCompressionSpeedAt(10), 1e-9);
             Assert.AreEqual(4.0, c.MaxCompressionSpeedAt(30), 1e-9);
             Assert.AreEqual(5.0, c.MaxCompressionSpeedAt(80), 1e-9);
         }
@@ -53,8 +53,8 @@ namespace HR.Tests.EditMode
         {
             var c = Curve;
 
-            Assert.AreEqual(4.32, c.GapArcWidthAt(0), 1e-9);
-            Assert.AreEqual(3.90, c.GapArcWidthAt(10), 1e-9);
+            Assert.AreEqual(3.90, c.GapArcWidthAt(0), 1e-9);
+            Assert.AreEqual(3.70, c.GapArcWidthAt(10), 1e-9);
             Assert.AreEqual(3.48, c.GapArcWidthAt(30), 1e-9);
             Assert.AreEqual(2.80, c.GapArcWidthAt(80), 1e-9);
         }
@@ -63,7 +63,7 @@ namespace HR.Tests.EditMode
         public void Spin_matches_the_contract_at_every_anchor_past_the_tutorial()
         {
             var c = Curve;
-            Assert.AreEqual(15.0, c.AutoSpinAt(10), 1e-9);
+            Assert.AreEqual(25.0, c.AutoSpinAt(10), 1e-9);
             Assert.AreEqual(40.0, c.AutoSpinAt(30), 1e-9);
             Assert.AreEqual(70.0, c.AutoSpinAt(80), 1e-9);
         }

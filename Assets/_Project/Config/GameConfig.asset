@@ -35,7 +35,7 @@ MonoBehaviour:
   redColour: {r: 1, g: 0.231, b: 0.188, a: 1}
   dissolveSeconds: 0.25
   difficulty: {fileID: 11400000, guid: 3511f762f7fcf2ee13c5e4ea71ed5391, type: 2}
-  baseCompressionSpeed: 0.427
+  baseCompressionSpeed: 0.533
   pullPerStep: 4.05
   maxCompressionSpeed: 5
   superDissolveCount: 3
