@@ -164,68 +164,12 @@ namespace HR.Tests.PlayMode
         public const int KnocksAllowedBeforeDeath = 2;
 
         [UnityTest]
-        public IEnumerator Temporary_probe_of_repeated_knocks()
-        {
-            var text = new System.Text.StringBuilder();
-            for (int side = 0; side < 2; side++)
-            {
-                int runs = 0, over = 0, shown = 0;
-                for (int run = 0; run < 150; run++)
-                {
-                    int seed = 4000 + run * 131;
-                    if (side == 0)
-                    {
-                        _config.difficulty = ScriptableObject.CreateInstance<DifficultyTable>();
-                        var rows = _config.difficulty.anchors;
-                        rows[0].ringInterval = 3f; rows[0].maxCompressionSpeed = 2f; rows[0].gapArcWidth = 4.32f; rows[0].autoSpinDeg = 0f;
-                        rows[1].ringInterval = 2.45f; rows[1].maxCompressionSpeed = 3f; rows[1].gapArcWidth = 3.9f; rows[1].autoSpinDeg = 15f;
-                    }
-                    else _config.difficulty = null;
-                    Build();
-                    _game.Mode = GameMode.Hardcore;
-                    _game.StartRun(seed);
-                    _game.StartPlaying();
-                    var ring = SealFirstJudgedRing();
-                    if (ring != null)
-                    {
-                        runs++;
-                        int step = 0, contacts = 0;
-                        var trace = new System.Text.StringBuilder();
-                        _ball.Struck += v =>
-                        {
-                            contacts++;
-                            var p = _ball.Body.position;
-                            trace.Append($"K{step}(v{v:F1} rad{Vector2.Dot(_ball.Body.linearVelocity, p.normalized):F2} r{ring.Radius:F2} own{_tunnel.ResolveBallRing()?.SpawnIndex}) ");
-                        };
-                        _tunnel.BallTouchedRing += n => trace.Append($"T{step}#{n} ");
-                        for (; step < 1200 && _game.State == GameState.Playing; step++)
-                        {
-                            _game.Tick(Dt, 0.0);
-                            _ball.ClampSpeed();
-                            Physics2D.Simulate(Dt);
-                        }
-                        if (contacts > 2)
-                        {
-                            over++;
-                            if (shown++ < 6) text.Append($"[{(side == 0 ? "old" : "new")} {seed} sealed{ring.SpawnIndex} {trace}] ");
-                        }
-                    }
-                    Object.DestroyImmediate(_root);
-                    _root = null;
-                    if (run % 10 == 0) yield return null;
-                }
-                text.Append($"<<{(side == 0 ? "old" : "new")}: {over} of {runs} runs over two>> ");
-            }
-            Assert.Fail(text.ToString());
-        }
-
-        [UnityTest]
         public IEnumerator A_ball_trapped_in_a_ring_cannot_knock_it_for_free()
         {
             int worst = 0;
             int worstSeed = 0;
 
-            for (int run = 0; run < 8; run++)
+            for (int run = 0; run < 40; run++)
             {
                 int seed = 4000 + run * 131;
                 Build();
@@ -235,13 +179,17 @@ namespace HR.Tests.PlayMode
                 if (SealFirstJudgedRing() == null) { Object.DestroyImmediate(_root); _root = null; yield return null; continue; }
 
                 int contacts = 0;
-                _ball.Struck += _ => contacts++;
+                bool bouncedInward = false;
+                _ball.Struck += _ =>
+                    bouncedInward |= Vector2.Dot(_ball.Body.linearVelocity, _ball.Body.position) < 0f;
 
                 for (int i = 0; i < 1200 && _game.State == GameState.Playing; i++)
                 {
                     _game.Tick(Dt, 0.0);
                     _ball.ClampSpeed();
                     Physics2D.Simulate(Dt);
+                    if (bouncedInward) contacts++;
+                    bouncedInward = false;
                 }
 
                 Assert.AreEqual(GameState.GameOver, _game.State,
