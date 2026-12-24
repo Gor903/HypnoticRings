@@ -288,5 +288,65 @@ namespace HR.Tests.PlayMode
             Assert.IsTrue(_tunnel.HasRingClosedOnCentre(),
                 "a ring on the circle did not end the run");
         }
+
+        [UnityTest]
+        public IEnumerator The_ball_shrinks_with_the_score_in_collider_and_picture_alike()
+        {
+            Build();
+            StartRun(seed: 23);
+            yield return null;
+
+            Assert.AreEqual(_config.ballRadius, _ball.Radius, 1e-6, "the run did not start at full size");
+
+            foreach (int rings in new[] { 40, 500 })
+            {
+                _game.ScoreKeeper.AddRings(rings);
+                Step();
+
+                float scale = (float)new DifficultyCurve(_settings).BallScaleAt(_game.Score);
+                Assert.Less(scale, 1f, "the ball never shrank");
+                Assert.AreEqual(_config.ballRadius * scale, _ball.Radius, 1e-6, "the collider is the wrong size");
+                Assert.AreEqual(scale, _ball.Visual.localScale.x, 1e-6, "the picture does not match the collider");
+                Assert.AreEqual(scale, _ball.Visual.localScale.y, 1e-6, "the shrink was not uniform");
+                Assert.AreEqual(Vector3.one, _ball.transform.localScale, "the body itself was scaled");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator A_fresh_run_gives_the_ball_its_full_size_back()
+        {
+            Build();
+            StartRun(seed: 29);
+            yield return null;
+
+            _game.ScoreKeeper.AddRings(500);
+            Step();
+            Assert.Less(_ball.Radius, _config.ballRadius, "the ball never shrank before the restart");
+
+            _game.States.Fire(GameTrigger.Crushed);
+            StartRun(seed: 31);
+
+            Assert.AreEqual(_config.ballRadius, _ball.Radius, 1e-6, "the collider kept the old run's size");
+            Assert.AreEqual(Vector3.one, _ball.Visual.localScale, "the picture kept the old run's size");
+        }
+
+        [UnityTest]
+        public IEnumerator A_continued_run_keeps_the_size_its_score_earned()
+        {
+            Build();
+            StartRun(seed: 37);
+            yield return null;
+
+            _game.ScoreKeeper.AddRings(40);
+            Step();
+            float earned = _ball.Radius;
+            Assert.Less(earned, _config.ballRadius, "the ball never shrank before the run ended");
+
+            var snapshot = _game.Snapshot(0);
+            _game.States.Fire(GameTrigger.Crushed);
+            Assert.IsTrue(_game.Continue(snapshot), "the run did not continue");
+
+            Assert.AreEqual(earned, _ball.Radius, 1e-6, "the ball changed size across the continue");
+        }
     }
 }

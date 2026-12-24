@@ -379,7 +379,7 @@ namespace HR.Gameplay
             double innerSurface = ring.Radius - _settings.Thickness * 0.5;
             double reach = Math.Abs(radial) * dt;
             bool touching = knocked
-                            || distance + _settings.BallRadius >= innerSurface - ContactSlack - reach;
+                            || distance + ball.Radius >= innerSurface - ContactSlack - reach;
 
             if (_ledger.Step(_ledgerClock, radial, touching, knocked))
                 BallTouchedRing?.Invoke(_ledger.Touches);
@@ -393,8 +393,8 @@ namespace HR.Gameplay
 
         double ReachOf(BallController ball, double dt)
         {
-            double skin = _settings.BallRadius + _settings.Thickness;
-            if (ball == null) return skin;
+            if (ball == null) return _settings.BallRadius + _settings.Thickness;
+            double skin = ball.Radius + _settings.Thickness;
 
             double thisStep = ball.Body.linearVelocity.magnitude * dt * ReachMargin;
             double floor = ball.MaxTravelPerStep * ReachSteps;

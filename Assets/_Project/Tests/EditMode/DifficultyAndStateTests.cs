@@ -178,6 +178,29 @@ namespace HR.Tests.EditMode
             Assert.IsTrue(c.SnapshotAt(20).AlternateSpinDirection);
             Assert.IsFalse(c.SnapshotAt(30).AlternateSpinDirection, "directions should go random from thirty");
         }
+
+        [Test]
+        public void The_ball_shrinks_smoothly_from_full_size_to_its_floor_at_the_ceiling()
+        {
+            var c = Curve;
+            Assert.AreEqual(1.0, c.BallScaleAt(0), 1e-12);
+            Assert.AreEqual(DifficultyCurve.MinBallScale, c.BallScaleAt(c.Ceiling), 1e-12);
+            Assert.AreEqual(DifficultyCurve.MinBallScale, c.BallScaleAt(5000), 1e-12);
+
+            for (int n = 0; n < c.Ceiling; n++)
+                Assert.Less(c.BallScaleAt(n + 1), c.BallScaleAt(n), $"the ball did not shrink at ring {n + 1}");
+
+            AssertSmooth(c.BallScaleAt, 200, "ball scale");
+        }
+
+        [Test]
+        public void Rings_are_still_built_for_the_full_size_ball()
+        {
+            var c = Curve;
+            for (int n = 0; n <= 500; n++)
+                Assert.AreEqual(Settings.BallRadius, c.SnapshotAt(n).BallRadius, 1e-12,
+                    $"ring {n} was built for a shrunken ball");
+        }
     }
 
     public class ReachabilityTests

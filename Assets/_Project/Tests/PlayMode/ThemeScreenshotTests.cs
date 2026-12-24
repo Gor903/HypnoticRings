@@ -80,8 +80,8 @@ namespace HR.Tests.PlayMode
             var applierGo = new GameObject("Themes");
             applierGo.transform.SetParent(_root.transform, false);
             _applier = applierGo.AddComponent<ThemeApplier>();
-            _applier.Initialise(_camera, _tunnel, ball.GetComponent<Renderer>(),
-                ball.transform.Find("BallOutline").GetComponent<Renderer>());
+            _applier.Initialise(_camera, _tunnel, ball.Visual.GetComponent<Renderer>(),
+                ball.Visual.Find("BallOutline").GetComponent<Renderer>());
 
             yield return null;
 

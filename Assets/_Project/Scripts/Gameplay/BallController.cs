@@ -16,12 +16,21 @@ namespace HR.Gameplay
 
         Rigidbody2D _body;
         CircleCollider2D _collider;
+        Transform _visual;
+        float _baseRadius;
         float _maxSpeed;
         float _cruiseSpeed;
         float _cruiseAccel;
 
         public Rigidbody2D Body => _body;
+        public Transform Visual => _visual;
         public float Radius => _collider.radius;
+
+        public void SetRadiusScale(float scale)
+        {
+            _collider.radius = _baseRadius * scale;
+            _visual.localScale = new Vector3(scale, scale, 1f);
+        }
 
         public double DistanceToCentre
         {
@@ -41,7 +50,7 @@ namespace HR.Gameplay
             }
         }
 
-        public void Initialise(GameConfig config, PhysicsMaterial2D material)
+        public void Initialise(GameConfig config, PhysicsMaterial2D material, Transform visual)
         {
             _body = GetComponent<Rigidbody2D>();
             _collider = GetComponent<CircleCollider2D>();
@@ -49,7 +58,9 @@ namespace HR.Gameplay
             _maxSpeed = config.maxBallSpeed;
             _cruiseSpeed = config.cruiseSpeed;
             _cruiseAccel = config.cruiseAccel;
-            _collider.radius = config.ballRadius;
+            _visual = visual;
+            _baseRadius = config.ballRadius;
+            SetRadiusScale(1f);
             _collider.sharedMaterial = material;
 
             _body.bodyType = RigidbodyType2D.Dynamic;
