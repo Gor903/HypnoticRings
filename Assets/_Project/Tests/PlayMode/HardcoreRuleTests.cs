@@ -245,6 +245,69 @@ namespace HR.Tests.PlayMode
         }
 
         [UnityTest]
+        [Timeout(900000)]
+        public IEnumerator Temporary_probe_of_wall_crossings()
+        {
+            var text = new System.Text.StringBuilder();
+            foreach (float stutter in new[] { 0f, 0.033f, 0.05f })
+            for (int side = 0; side < 2; side++)
+            {
+                int passes = 0, walls = 0, shown = 0;
+                for (int run = 0; run < 60; run++)
+                {
+                    if (side == 0)
+                    {
+                        _config.difficulty = ScriptableObject.CreateInstance<DifficultyTable>();
+                        var rows = _config.difficulty.anchors;
+                        rows[0].ringInterval = 3f; rows[0].maxCompressionSpeed = 2f; rows[0].gapArcWidth = 4.32f; rows[0].autoSpinDeg = 0f;
+                        rows[1].ringInterval = 2.45f; rows[1].maxCompressionSpeed = 3f; rows[1].gapArcWidth = 3.9f; rows[1].autoSpinDeg = 15f;
+                    }
+                    else _config.difficulty = null;
+                    Build();
+                    _game.Mode = GameMode.Normal;
+                    int seed = 700 + run * 97;
+                    int step = 0;
+                    var trail = new string[8];
+                    _tunnel.RingPassed += index =>
+                    {
+                        RingController ring = null;
+                        for (int i = 0; i < _tunnel.Rings.Count; i++)
+                            if (_tunnel.Rings[i].SpawnIndex == index) ring = _tunnel.Rings[i];
+                        if (ring == null) return;
+                        passes++;
+                        double turn = ring.TurnToNearestGapDeg(_ball.AngleDeg);
+                        if (turn <= 0.001) return;
+                        walls++;
+                        if (shown++ >= 4) return;
+                        text.Append($"[seed {seed} step {step} ring {index} turn {turn:F2} spin {ring.AutoSpinDeg:F0} trail");
+                        for (int b = 7; b >= 0; b--) text.Append(' ').Append(trail[(step - b + 8) % 8]);
+                        text.Append("] ");
+                    };
+                    _game.StartRun(seed);
+                    _game.StartPlaying();
+                    foreach (var r in _tunnel.Rings)
+                        for (int i = 0; i < r.ActiveSegmentCount; i++)
+                            r.SegmentAt(i).Collider.sharedMaterial = _ringPhysics;
+
+                    for (; step < 2000 && _game.State == GameState.Playing; step++)
+                    {
+                        float dt = stutter > 0f && step % 7 == 0 ? stutter : Dt;
+                        var own = _tunnel.ResolveBallRing();
+                        trail[step % 8] = own == null ? "-" : $"d{_ball.DistanceToCentre:F2}/r{own.Radius:F2}#{own.SpawnIndex}/g{own.TurnToNearestGapDeg(_ball.AngleDeg):F1}/c{_tunnel.LastCompressionSpeed:F1}{(dt > Dt ? "S" : "")}";
+                        _game.Tick(dt, 0.0);
+                        _ball.ClampSpeed();
+                        Physics2D.Simulate(dt);
+                    }
+                    Object.DestroyImmediate(_root);
+                    _root = null;
+                    if (run % 10 == 0) yield return null;
+                }
+                text.Append($"<<{stutter:F3} {(side == 0 ? "old" : "new")}: {walls} of {passes} passes>> ");
+            }
+            Assert.Fail(text.ToString());
+        }
+
+        [UnityTest]
         public IEnumerator A_ball_never_crosses_a_ring_anywhere_but_a_gap(
             [Values(0f, 0.033f, 0.05f)] float stutter)
         {
