@@ -29,7 +29,7 @@ jobs:
       - name: Site folder
         run: |
           mkdir -p _site
-          cp -r privacy store-art _site/
+          cp -r privacy store-art index.html _site/
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v5
